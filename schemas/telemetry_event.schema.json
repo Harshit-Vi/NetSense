@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/schemas/telemetry_event.schema.json",
+  "title": "TelemetryEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["event_time_bucket", "coarse_cell_id", "network_type"],
+  "properties": {
+    "event_time_bucket": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Time bucket rather than exact timestamp"
+    },
+    "coarse_cell_id": {
+      "type": "string",
+      "description": "Coarse geographic cell identifier"
+    },
+    "network_type": {
+      "type": "string",
+      "enum": ["unknown", "2g", "3g", "4g", "5g", "wifi"]
+    },
+    "signal_dbm": {
+      "type": ["number", "null"]
+    },
+    "device_session_id": {
+      "type": ["string", "null"],
+      "description": "Rotating pseudonymous session ID"
+    }
+  }
+}

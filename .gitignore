@@ -1,0 +1,36 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# Android/Gradle
+**/build/
+.gradle/
+local.properties
+
+# Node/dashboard
+node_modules/
+dist/
+
+# Data/raw artifacts
+data/raw/
+*.parquet
+*.feather
+*.h5
+*.sqlite
+*.db
+
+# Logs/temp
+*.log
+.DS_Store

@@ -1,0 +1,36 @@
+openapi: 3.0.3
+info:
+  title: NetSense Telemetry API (Placeholder)
+  version: 0.1.0
+  description: Non-production starter contract for anonymized telemetry ingest.
+paths:
+  /events:
+    post:
+      summary: Ingest anonymized telemetry event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TelemetryEvent'
+      responses:
+        '202':
+          description: Accepted
+components:
+  schemas:
+    TelemetryEvent:
+      type: object
+      required: [event_time_bucket, coarse_cell_id, network_type]
+      properties:
+        event_time_bucket:
+          type: string
+          format: date-time
+        coarse_cell_id:
+          type: string
+          description: Aggregated cell ID (no precise coordinates)
+        network_type:
+          type: string
+          enum: [unknown, 2g, 3g, 4g, 5g, wifi]
+        signal_dbm:
+          type: number
+          nullable: true
