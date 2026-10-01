@@ -1,0 +1,22 @@
+name: DB Migrations CI
+
+on:
+  push:
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/db-migrations.yml'
+  pull_request:
+    paths:
+      - 'supabase/**'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Placeholder
+        run: |
+          echo "TODO: validate Supabase SQL migrations"
