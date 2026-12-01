@@ -31,6 +31,14 @@ data/raw/
 *.sqlite
 *.db
 
+# Generated ML model artifacts
+analytics/models/**/*.pkl
+analytics/models/**/*.joblib
+analytics/models/**/*.onnx
+analytics/models/**/*.ubj
+analytics/models/**/*.xgb
+*.tflite
+
 # Logs/temp
 *.log
 .DS_Store

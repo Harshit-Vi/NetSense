@@ -13,4 +13,4 @@ pipeline:
 	@echo "TODO: run analytics pipeline"
 
 test:
-	pytest ../analytics/tests
+	pytest -c ../analytics/pyproject.toml ../analytics/tests
