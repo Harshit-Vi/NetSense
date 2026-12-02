@@ -23,7 +23,7 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install -e "./analytics[dev]"
+          pip install -e "./analytics[dev,ml]"
       - name: Ruff
         run: ruff check analytics/src analytics/tests
       - name: Pytest

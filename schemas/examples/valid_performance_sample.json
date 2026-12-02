@@ -1,0 +1,21 @@
+{
+  "event_id": "4cc8aac4-e96a-4bc0-b9cd-5b922ff32968",
+  "event_time_bucket": "2026-10-03T10:00:00Z",
+  "coarse_cell_id": "tv2nz4y",
+  "event_type": "performance_sample",
+  "network_type": "4g",
+  "operator_class": "operator_a",
+  "device_session_id": "sess_demo0001",
+  "signal_dbm": -108,
+  "rsrp": -108,
+  "rssi": -95,
+  "sinr": 2,
+  "download_speed_mbps": 2.4,
+  "upload_speed_mbps": 0.8,
+  "latency_ms": 180,
+  "packet_loss_pct": 4.5,
+  "jitter_ms": 32,
+  "measurement_duration_ms": 5000,
+  "measurement_method": "active",
+  "measurement_quality": "medium"
+}

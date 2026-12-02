@@ -1,0 +1,10 @@
+{
+  "event_id": "3c4d5e6f-3333-4444-8555-666677778888",
+  "event_time_bucket": "2026-10-03T10:00:00Z",
+  "coarse_cell_id": "tv2nz4y",
+  "event_type": "signal_sample",
+  "network_type": "4g",
+  "latitude": 26.8467,
+  "longitude": 80.9462,
+  "signal_dbm": -98
+}

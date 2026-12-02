@@ -1,0 +1,12 @@
+privacy:
+  min_distinct_sessions: 10
+  min_observations: 15
+  geohash_rollup_precisions: [7, 6, 5]
+
+evidence:
+  wilson_z: 1.96
+  high_confidence_sessions: 20
+  high_confidence_observations: 50
+
+features:
+  local_utc_offset_hours: 5.5

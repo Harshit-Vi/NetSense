@@ -1,0 +1,15 @@
+{
+  "event_id": "2b3c4d5e-2222-4333-9444-555566667777",
+  "event_time_bucket": "2026-10-03T10:15:00Z",
+  "coarse_cell_id": "tv2nz4z",
+  "event_type": "network_loss",
+  "network_type": "4g",
+  "operator_class": "operator_a",
+  "device_session_id": "sess_demo0002",
+  "signal_dbm": -118,
+  "rsrp": -118,
+  "rssi": null,
+  "sinr": -4,
+  "measurement_method": "passive",
+  "measurement_quality": "medium"
+}

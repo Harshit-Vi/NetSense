@@ -1,0 +1,41 @@
+{
+  "diagnostic_id": "diag_20261003_cell_001",
+  "coarse_cell_id": "tv2nz4y",
+  "analysis_window_start": "2026-10-03T10:00:00Z",
+  "analysis_window_end": "2026-10-03T12:00:00Z",
+  "classification": "coverage_dead_zone",
+  "classification_method": "rules",
+  "evidence_strength": "medium",
+  "prediction_confidence": 0.81,
+  "supporting_evidence": [
+    {
+      "metric": "rsrp_median",
+      "value": -112,
+      "unit": "dBm",
+      "observation": "Low median RSRP"
+    },
+    {
+      "metric": "no_service_ratio",
+      "value": 0.18,
+      "unit": "ratio",
+      "observation": "Repeated no-service events"
+    },
+    {
+      "metric": "network_loss_ratio",
+      "value": 0.22,
+      "unit": "ratio",
+      "observation": "Elevated network-loss ratio"
+    }
+  ],
+  "alternative_explanations": [
+    "Temporary service outage",
+    "Device measurement limitations"
+  ],
+  "observation_count": 64,
+  "distinct_session_count": 12,
+  "privacy_threshold_met": true,
+  "evidence_source": "observed_aggregate",
+  "model_version": "rules-v1",
+  "requires_verification": true,
+  "generated_at": "2026-10-03T12:15:00Z"
+}

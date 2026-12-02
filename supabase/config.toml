@@ -7,3 +7,7 @@ port = 54321
 [db]
 port = 54322
 major_version = 15
+
+# Disable local Supabase Logflare/analytics collection to minimize metadata retention.
+[analytics]
+enabled = false

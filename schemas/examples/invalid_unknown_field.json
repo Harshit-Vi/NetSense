@@ -1,0 +1,9 @@
+{
+  "event_id": "5e6f7a8b-5555-4666-8777-888899990000",
+  "event_time_bucket": "2026-10-03T10:00:00Z",
+  "coarse_cell_id": "tv2nz4y",
+  "event_type": "signal_sample",
+  "network_type": "4g",
+  "signal_dbm": -98,
+  "imei": "351756051523999"
+}

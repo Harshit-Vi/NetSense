@@ -1,0 +1,31 @@
+model_version: "rules-v1"
+
+rules:
+  service_outage:
+    min_no_service_ratio: 0.35
+    alt_min_failure_ratio: 0.60
+    alt_min_no_service_ratio: 0.25
+
+  coverage_dead_zone:
+    max_rsrp_median: -108.0
+    min_failure_ratio: 0.20
+
+  handover_instability:
+    min_transition_rate: 0.25
+
+  congestion_like_degradation:
+    min_rsrp_median: -98.0
+    max_download_speed_median_mbps: 3.0
+    min_latency_median_ms: 140.0
+    min_packet_loss_median_pct: 3.0
+
+  interference_suspected:
+    min_rsrp_median: -98.0
+    max_sinr_median: 0.0
+
+  healthy_coverage:
+    min_rsrp_median: -100.0
+    max_failure_ratio: 0.10
+    max_transition_rate: 0.20
+    min_download_speed_median_mbps: 5.0
+    max_latency_median_ms: 100.0

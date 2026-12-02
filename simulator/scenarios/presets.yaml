@@ -1,0 +1,90 @@
+scenarios:
+  healthy_network:
+    coarse_cell_id: "tv2nz4y"
+    network_type: "4g"
+    operator_class: "operator_a"
+    num_sessions: 14
+    events_per_session: 5
+    rsrp_range: [-94, -76]
+    rssi_range: [-82, -65]
+    sinr_range: [10, 22]
+    download_range: [18.0, 42.0]
+    upload_range: [6.0, 15.0]
+    latency_range: [22.0, 48.0]
+    packet_loss_range: [0.0, 0.8]
+    jitter_range: [2.0, 8.0]
+    network_loss_prob: 0.02
+    no_service_prob: 0.0
+    transition_prob: 0.03
+
+  weak_coverage:
+    coarse_cell_id: "tv2nz4z"
+    network_type: "4g"
+    operator_class: "operator_a"
+    num_sessions: 12
+    events_per_session: 6
+    rsrp_range: [-124, -110]
+    rssi_range: [-112, -98]
+    sinr_range: [-6, 3]
+    download_range: [0.4, 2.5]
+    upload_range: [0.1, 0.9]
+    latency_range: [140.0, 320.0]
+    packet_loss_range: [3.0, 12.0]
+    jitter_range: [20.0, 60.0]
+    network_loss_prob: 0.22
+    no_service_prob: 0.18
+    transition_prob: 0.05
+
+  congestion_like:
+    coarse_cell_id: "tv2nz5b"
+    network_type: "4g"
+    operator_class: "operator_a"
+    num_sessions: 14
+    events_per_session: 6
+    rsrp_range: [-92, -80]
+    rssi_range: [-80, -68]
+    sinr_range: [8, 18]
+    download_range: [0.6, 2.2]
+    upload_range: [0.3, 1.2]
+    latency_range: [160.0, 420.0]
+    packet_loss_range: [3.5, 11.0]
+    jitter_range: [25.0, 85.0]
+    network_loss_prob: 0.04
+    no_service_prob: 0.01
+    transition_prob: 0.04
+
+  handover_instability:
+    coarse_cell_id: "tv2nz5c"
+    network_type: "4g"
+    operator_class: "operator_a"
+    num_sessions: 12
+    events_per_session: 6
+    rsrp_range: [-104, -90]
+    rssi_range: [-92, -78]
+    sinr_range: [2, 10]
+    download_range: [3.0, 9.0]
+    upload_range: [1.0, 3.5]
+    latency_range: [80.0, 180.0]
+    packet_loss_range: [1.5, 6.0]
+    jitter_range: [15.0, 45.0]
+    network_loss_prob: 0.08
+    no_service_prob: 0.02
+    transition_prob: 0.42
+
+  service_outage:
+    coarse_cell_id: "tv2nz5d"
+    network_type: "4g"
+    operator_class: "operator_a"
+    num_sessions: 12
+    events_per_session: 6
+    rsrp_range: [-115, -95]
+    rssi_range: [-105, -85]
+    sinr_range: [-5, 5]
+    download_range: [0.0, 0.8]
+    upload_range: [0.0, 0.4]
+    latency_range: [250.0, 900.0]
+    packet_loss_range: [10.0, 45.0]
+    jitter_range: [40.0, 150.0]
+    network_loss_prob: 0.25
+    no_service_prob: 0.50
+    transition_prob: 0.05
