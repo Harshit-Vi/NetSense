@@ -22,6 +22,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Placeholder
+      - name: Run Android Unit Tests
+        working-directory: android
         run: |
-          echo "TODO: run Android lint, unit tests, and build"
+          chmod +x gradlew
+          ./gradlew test --no-daemon

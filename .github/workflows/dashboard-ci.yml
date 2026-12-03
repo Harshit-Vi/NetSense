@@ -21,6 +21,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Placeholder
+      - name: Install, Typecheck, and Build
+        working-directory: dashboard
         run: |
-          echo "TODO: add dashboard install, lint, test, and build"
+          npm install
+          npm run typecheck
+          npm run build
