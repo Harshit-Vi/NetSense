@@ -17,7 +17,9 @@ def test_geohash_decode_and_neighbors() -> None:
     assert bounds["lat_min"] < bounds["lat_center"] < bounds["lat_max"]
     assert bounds["lon_min"] < bounds["lon_center"] < bounds["lon_max"]
 
-    neighbors = find_neighbor_cells("tv2nz4y", ["tv2nz4z", "tv2nz4w", "u4pruyd"], max_distance_km=1.0)
+    neighbors = find_neighbor_cells(
+        "tv2nz4y", ["tv2nz4z", "tv2nz4w", "u4pruyd"], max_distance_km=1.0
+    )
     neighbor_ids = [cell for cell, _ in neighbors]
     assert "tv2nz4z" in neighbor_ids
     assert "u4pruyd" not in neighbor_ids

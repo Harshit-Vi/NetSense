@@ -103,7 +103,11 @@ def estimate_sparse_cell(
         "evidence_source": "inferred_estimate",
         "requires_verification": True,
         "supporting_neighbors": [
-            {"coarse_cell_id": cell, "distance_km": dist, "classification": by_cell[cell]["classification"]}
+            {
+                "coarse_cell_id": cell,
+                "distance_km": dist,
+                "classification": by_cell[cell]["classification"],
+            }
             for cell, dist in neighbors
         ],
     }
