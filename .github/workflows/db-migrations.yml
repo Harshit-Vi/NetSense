@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Placeholder
+      - name: Validate SQL migrations exist and check RLS statements
         run: |
-          echo "TODO: validate Supabase SQL migrations"
+          ls -1 supabase/migrations/*.sql
+          grep -q "enable row level security" supabase/migrations/20261001000000_telemetry_events_and_public_cell_stats.sql
+          grep -q "enable row level security" supabase/migrations/20261101000000_cell_diagnostics_and_ml_outputs.sql
