@@ -32,9 +32,10 @@ export function EvidenceCopilot({ diagnostics }: EvidenceCopilotProps) {
 
   return (
     <section className="panel">
-      <h2>Evidence Copilot (Rule-Based Summary)</h2>
+      <h2>Evidence Copilot — Rule-based summary (not an LLM)</h2>
       <p className="muted">
-        Queries only threshold-gated aggregate diagnostics (k &ge; 10). Never accesses raw telemetry.
+        Queries only threshold-gated aggregate diagnostics (k &ge; 10 sessions). Never accesses raw
+        telemetry.
       </p>
       <form onSubmit={handleSubmit} className="copilot-form">
         <input
@@ -42,7 +43,7 @@ export function EvidenceCopilot({ diagnostics }: EvidenceCopilotProps) {
           aria-label="Evidence Copilot question"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ask about coverage gaps, outages, or evening degradation..."
+          placeholder="Ask about coverage gaps, outages, or congestion-like degradation..."
         />
         <button type="submit" disabled={loading}>
           {loading ? "Analyzing..." : "Ask"}
@@ -55,6 +56,16 @@ export function EvidenceCopilot({ diagnostics }: EvidenceCopilotProps) {
       )}
       {response && (
         <div className="copilot-output">
+          {response.refused && (
+            <div className="status-banner error" role="alert">
+              Request refused by privacy boundary.
+            </div>
+          )}
+          {response.cited_cells.length > 0 && (
+            <p className="muted">
+              Cited cells: <code>{response.cited_cells.join(", ")}</code>
+            </p>
+          )}
           <pre>{response.answer}</pre>
           <small className="muted">{response.privacy_guardrail}</small>
         </div>

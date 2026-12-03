@@ -1,1 +1,0 @@
-"""rci.ingest package (placeholder)."""

@@ -4,10 +4,16 @@ on:
   push:
     paths:
       - 'analytics/**'
+      - 'schemas/**'
+      - 'simulator/**'
+      - 'supabase/functions/**'
       - '.github/workflows/analytics-ci.yml'
   pull_request:
     paths:
       - 'analytics/**'
+      - 'schemas/**'
+      - 'simulator/**'
+      - 'supabase/functions/**'
 
 permissions:
   contents: read
@@ -25,6 +31,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e "./analytics[dev,ml]"
       - name: Ruff
-        run: ruff check analytics/src analytics/tests
+        run: ruff check analytics/src analytics/tests simulator
       - name: Pytest
         run: pytest -c analytics/pyproject.toml analytics/tests
+      - name: Non-editable wheel smoke test
+        run: |
+          pip wheel ./analytics -w /tmp/wheels --no-deps
+          python -m venv /tmp/wheel-venv
+          /tmp/wheel-venv/bin/pip install /tmp/wheels/rci_analytics-*.whl
+          (cd /tmp && /tmp/wheel-venv/bin/python -c "from rci.config.loader import load_thresholds; from rci.preprocessing.validation import validate_event; print(load_thresholds()['min_distinct_sessions'])")

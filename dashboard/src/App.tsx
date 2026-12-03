@@ -13,7 +13,8 @@ import { FilterBar } from "./components/FilterBar";
 import { CellMap } from "./map/CellMap";
 import { DiagnosticResult, EvidenceSource, PublicCellStat } from "./types";
 
-type LoadStatus = "loading" | "ready" | "error";
+type LoadStatus = "loading" | "ready" | "error" | "config_error";
+const STALE_DATA_AGE_MS = 24 * 60 * 60 * 1000;
 
 export function App() {
   const [stats, setStats] = useState<PublicCellStat[]>([]);
@@ -21,7 +22,8 @@ export function App() {
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
-  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
+  const [fetchedAt, setFetchedAt] = useState<string | null>(null);
+  const [dataFreshnessAt, setDataFreshnessAt] = useState<string | null>(null);
   const [selectedCellId, setSelectedCellId] = useState<string | null>(null);
   const [classificationFilter, setClassificationFilter] = useState<string>("all");
   const [evidenceFilter, setEvidenceFilter] = useState<EvidenceSource | "all">("all");
@@ -37,21 +39,29 @@ export function App() {
       setStats(statsRes.data);
       setDiagnostics(diagRes.data);
       setIsDemoMode(statsRes.isDemoMode || diagRes.isDemoMode);
-      setLastUpdatedAt(diagRes.fetchedAt);
+      setFetchedAt(diagRes.fetchedAt);
+      setDataFreshnessAt(diagRes.dataFreshnessAt ?? statsRes.dataFreshnessAt);
       setSelectedCellId((prev) => prev ?? diagRes.data[0]?.coarse_cell_id ?? null);
       setStatus("ready");
     } catch (err) {
       setStats([]);
       setDiagnostics([]);
       setIsDemoMode(false);
-      setErrorMessage(err instanceof Error ? err.message : "Failed to load connectivity data");
-      setStatus("error");
+      const msg = err instanceof Error ? err.message : "Failed to load connectivity data";
+      setErrorMessage(msg);
+      setStatus(msg.startsWith("Configuration error:") ? "config_error" : "error");
     }
   }, []);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
+
+  const isDataStale = useMemo(() => {
+    if (!dataFreshnessAt || isDemoMode) return false;
+    const ms = Date.parse(dataFreshnessAt);
+    return !Number.isNaN(ms) && Date.now() - ms > STALE_DATA_AGE_MS;
+  }, [dataFreshnessAt, isDemoMode]);
 
   const filteredDiagnostics = useMemo(() => {
     return diagnostics.filter((d) => {
@@ -79,16 +89,28 @@ export function App() {
         <div>
           <h1>NetSense Connectivity Intelligence</h1>
           <p className="muted">
-            Privacy-preserving rural mobile diagnostics (k &ge; 10 contributor threshold)
-            {lastUpdatedAt ? ` · Last updated: ${lastUpdatedAt}` : ""}
+            Privacy-preserving rural mobile diagnostics (k &ge; 10 rotating sessions, not unique
+            people)
+            {dataFreshnessAt ? ` · Data freshness: ${dataFreshnessAt}` : ""}
+            {fetchedAt ? ` · Fetched: ${fetchedAt}` : ""}
           </p>
         </div>
-        <span className={`mode-pill ${status === "error" ? "error" : isDemoMode ? "demo" : "live"}`}>
-          {status === "error"
-            ? "Live API Error"
-            : isDemoMode
-              ? "Explicit Demo Mode"
-              : "Live Supabase Aggregates"}
+        <span
+          className={`mode-pill ${
+            status === "error" || status === "config_error"
+              ? "error"
+              : isDemoMode
+                ? "demo"
+                : "live"
+          }`}
+        >
+          {status === "config_error"
+            ? "Configuration Error"
+            : status === "error"
+              ? "Live API Error"
+              : isDemoMode
+                ? "Explicit Demo Mode"
+                : "Live Supabase Aggregates"}
         </span>
       </header>
 
@@ -98,15 +120,23 @@ export function App() {
         </div>
       )}
 
-      {status === "error" && (
+      {(status === "error" || status === "config_error") && (
         <div className="status-banner error" role="alert">
           <span>
-            Live data unavailable: {errorMessage}. Demo fixtures are intentionally not shown on live
-            failure.
+            {errorMessage}. Demo fixtures are intentionally not shown when live mode fails or is
+            unconfigured.
           </span>
-          <button type="button" onClick={() => void loadData()}>
-            Retry
-          </button>
+          {status === "error" && (
+            <button type="button" onClick={() => void loadData()}>
+              Retry
+            </button>
+          )}
+        </div>
+      )}
+
+      {status === "ready" && isDataStale && (
+        <div className="status-banner" role="status">
+          Stale data warning: newest diagnostic record is older than 24 hours.
         </div>
       )}
 

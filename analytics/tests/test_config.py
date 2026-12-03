@@ -9,7 +9,7 @@ def test_thresholds_enforce_k10() -> None:
 
 def test_rules_config_loads_expected_classes() -> None:
     rules_cfg = load_rules()
-    assert rules_cfg["model_version"] == "rules-v1"
+    assert rules_cfg["model_version"] == "rules-v2"
     for key in (
         "service_outage",
         "coverage_dead_zone",

@@ -12,9 +12,9 @@ NetSense must never collect or upload network telemetry silently. Before any obs
 ## 2. Granular User Controls (Required in Android Phase 4)
 1. **Master Monitoring Toggle**: Users can pause or disable all telemetry collection at any time.
 2. **Active Performance Test Opt-In**: Disabled by default; requires separate explicit consent and a monthly/daily MB cap.
-3. **Background / Foreground Permission Clarity**: Any location or background-monitoring permission must be requested with an in-app rationale explaining why Android requires location permission to read cellular radio metrics.
+3. **Background / Foreground Permission Clarity**: Any location permission must be requested with an in-app rationale explaining why Android requires `ACCESS_FINE_LOCATION` to read cellular radio metrics and derive the coarse geohash locally. If `ACCESS_FINE_LOCATION` is not granted, NetSense collects no telemetry.
 4. **Local Queue Deletion**: Users can clear any unsent events stored in the local Room offline queue at any time.
 
 ## 3. Opt-Out & Withdrawal
 - Turning off monitoring stops new event capture immediately and cancels scheduled `WorkManager` uploads.
-- Because uploaded events use rotating pseudonymous `device_session_id` values and no persistent user account or hardware identifier is stored, NetSense cannot retroactively identify a specific user's historical rows in `telemetry_events` after session rotation. This limitation must be disclosed clearly during onboarding.
+- Because uploaded events use rotating 60-minute pseudonymous `device_session_id` values and no persistent user account or hardware identifier is stored, NetSense cannot retroactively identify or delete a specific user's already-uploaded rows in `telemetry_events` (retained for up to 90 days) or derived aggregates (retained for up to 24 months). This limitation is disclosed in the Android onboarding/consent UI.

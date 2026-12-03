@@ -1,5 +1,7 @@
 package com.netsense.rci
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
@@ -7,6 +9,8 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import com.netsense.rci.battery.ConsentStore
 import com.netsense.rci.battery.SamplingScheduler
 import com.netsense.rci.battery.SharedPreferencesConsentStorage
@@ -17,22 +21,33 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Duration
 
 /**
- * Entry point managing persistent informed-consent state, pause/resume,
- * opt-out with local queue deletion, and active performance-test data-cap controls.
+ * Entry point managing persistent informed-consent state, precise-location rationale,
+ * pause/resume, and awaited local-queue deletion on withdrawal (D-4, D-8).
  */
 class MainActivity : AppCompatActivity() {
     private lateinit var consentStore: ConsentStore
-    private val sessionRotator = SessionRotator()
+    private lateinit var sessionRotator: SessionRotator
     private lateinit var statusView: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        consentStore = ConsentStore(SharedPreferencesConsentStorage(this))
+        val storage = SharedPreferencesConsentStorage(this)
+        consentStore = ConsentStore(storage)
+        sessionRotator = SessionRotator(Duration.ofMinutes(60), storage = storage)
 
         val current = consentStore.load()
         val paused = consentStore.isPaused()
+
+        // Ensure leftover queued events are cleared if consent is off at startup.
+        if (!current.monitoringConsented) {
+            val dao = AppOfflineDatabase.getInstance(this).telemetryDao()
+            CoroutineScope(Dispatchers.IO).launch {
+                QueueManager(dao).clearAllUserRequested()
+            }
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -44,12 +59,14 @@ class MainActivity : AppCompatActivity() {
             textSize = 22f
         }
         val disclosure = TextView(this).apply {
-            text = "Collects coarse 7-char geohash cells, 15-min UTC time buckets, and signal quality " +
-                "only after explicit consent. Never collects raw GPS, contacts, or IMEI/IMSI."
+            text = "Collects coarse 7-char geohash cells (requires precise location on-device), " +
+                "15-min UTC time buckets, and passive radio quality only after explicit consent. " +
+                "Never collects raw GPS, contacts, or IMEI/IMSI. Because uploaded events use " +
+                "rotating pseudonymous session IDs, already-uploaded rows cannot be retroactively deleted."
             setPadding(0, 16, 0, 24)
         }
         statusView = TextView(this).apply {
-            text = formatStatus(current.monitoringConsented, current.activeTestsOptIn, paused)
+            text = formatStatus(current.monitoringConsented, paused, hasPreciseLocation())
             setPadding(0, 0, 0, 24)
         }
 
@@ -58,20 +75,20 @@ class MainActivity : AppCompatActivity() {
             contentDescription = "Toggle consent for passive network monitoring"
             isChecked = current.monitoringConsented
         }
-        val activeSwitch = Switch(this).apply {
-            text = "Opt in to active speed/latency tests (10 MB/day cap)"
-            contentDescription = "Toggle opt-in for active performance tests"
-            isChecked = current.activeTestsOptIn
-            isEnabled = current.monitoringConsented
-        }
 
         consentSwitch.setOnCheckedChangeListener { _, isChecked ->
-            activeSwitch.isEnabled = isChecked
-            if (!isChecked) activeSwitch.isChecked = false
-            onConsentUpdated(isChecked, activeSwitch.isChecked, 10.0)
-        }
-        activeSwitch.setOnCheckedChangeListener { _, isChecked ->
-            onConsentUpdated(consentSwitch.isChecked, isChecked, 10.0)
+            if (isChecked && !hasPreciseLocation()) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                        Manifest.permission.READ_PHONE_STATE,
+                    ),
+                    REQ_PERMISSIONS,
+                )
+            }
+            onConsentUpdated(isChecked)
         }
 
         val pauseButton = Button(this).apply {
@@ -87,7 +104,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 text = if (nextPaused) "Resume Collection" else "Pause Collection"
                 val cfg = consentStore.load()
-                statusView.text = formatStatus(cfg.monitoringConsented, cfg.activeTestsOptIn, nextPaused)
+                statusView.text = formatStatus(cfg.monitoringConsented, nextPaused, hasPreciseLocation())
             }
         }
 
@@ -96,8 +113,6 @@ class MainActivity : AppCompatActivity() {
             contentDescription = "Withdraw consent and delete queued local events"
             setOnClickListener {
                 consentSwitch.isChecked = false
-                activeSwitch.isChecked = false
-                activeSwitch.isEnabled = false
                 onOptOutAndClearLocalQueue()
             }
         }
@@ -106,22 +121,31 @@ class MainActivity : AppCompatActivity() {
         root.addView(disclosure)
         root.addView(statusView)
         root.addView(consentSwitch)
-        root.addView(activeSwitch)
         root.addView(pauseButton)
         root.addView(withdrawButton)
 
         setContentView(ScrollView(this).apply { addView(root) })
     }
 
-    fun onConsentUpdated(
-        monitoringConsented: Boolean,
-        activeTestsOptIn: Boolean,
-        dailyActiveDataCapMb: Double,
-    ) {
-        consentStore.saveConsent(monitoringConsented, activeTestsOptIn, dailyActiveDataCapMb, paused = false)
+    private fun hasPreciseLocation(): Boolean =
+        ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
+
+    fun onConsentUpdated(monitoringConsented: Boolean) {
+        val currentCap = consentStore.load().dailyActiveDataCapMb
+        consentStore.saveConsent(
+            monitoringConsented = monitoringConsented,
+            activeTestsOptIn = false,
+            dailyActiveDataCapMb = currentCap,
+            paused = false,
+        )
         if (monitoringConsented) {
-            SamplingScheduler.schedulePeriodicUploads(this)
-            statusView.text = formatStatus(monitoringConsented, activeTestsOptIn, paused = false)
+            if (BuildConfig.INGEST_URL.isNotBlank() && BuildConfig.SUPABASE_ANON_KEY.isNotBlank()) {
+                SamplingScheduler.schedulePeriodicUploads(this)
+            }
+            statusView.text = formatStatus(monitoringConsented, paused = false, hasPreciseLocation())
         } else {
             onOptOutAndClearLocalQueue()
         }
@@ -131,6 +155,7 @@ class MainActivity : AppCompatActivity() {
         consentStore.withdrawConsent()
         SamplingScheduler.cancelUploads(this)
         sessionRotator.reset()
+        statusView.text = "Status: Withdrawing consent and clearing local queue..."
         val dao = AppOfflineDatabase.getInstance(this).telemetryDao()
         CoroutineScope(Dispatchers.IO).launch {
             QueueManager(dao).clearAllUserRequested()
@@ -140,11 +165,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun formatStatus(consented: Boolean, activeOptIn: Boolean, paused: Boolean): String =
+    private fun formatStatus(consented: Boolean, paused: Boolean, preciseLoc: Boolean): String =
         when {
             !consented -> "Status: Collection disabled (no consent)."
+            !preciseLoc -> "Status: Precise location not granted (collection paused for D-8)."
             paused -> "Status: Collection paused."
-            activeOptIn -> "Status: Active (passive + opt-in active tests, 10 MB/day cap)."
+            BuildConfig.INGEST_URL.isBlank() -> "Status: Active locally (upload endpoint not configured)."
             else -> "Status: Active (passive monitoring only)."
         }
+
+    companion object {
+        private const val REQ_PERMISSIONS = 1001
+    }
 }

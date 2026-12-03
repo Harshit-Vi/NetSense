@@ -3,23 +3,31 @@
 from __future__ import annotations
 
 import json
+import os
+from importlib import resources
 from pathlib import Path
 
 import jsonschema
 
-DEFAULT_SCHEMA_PATH = (
-    Path(__file__).resolve().parents[4] / "schemas" / "telemetry_event.schema.json"
-)
 
-
-def load_telemetry_schema(schema_path: Path = DEFAULT_SCHEMA_PATH) -> dict:
-    """Load canonical telemetry JSON schema."""
-    return json.loads(schema_path.read_text(encoding="utf-8"))
+def load_telemetry_schema(schema_path: Path | None = None) -> dict:
+    """Load canonical telemetry JSON schema from path, RCI_SCHEMA_PATH, or package data."""
+    if schema_path is not None:
+        return json.loads(schema_path.read_text(encoding="utf-8"))
+    env_path = os.environ.get("RCI_SCHEMA_PATH")
+    if env_path:
+        return json.loads(Path(env_path).read_text(encoding="utf-8"))
+    text = (
+        resources.files("rci.schemas")
+        .joinpath("telemetry_event.schema.json")
+        .read_text(encoding="utf-8")
+    )
+    return json.loads(text)
 
 
 def validate_events(
     events: list[dict],
-    schema_path: Path = DEFAULT_SCHEMA_PATH,
+    schema_path: Path | None = None,
 ) -> tuple[list[dict], list[tuple[int, str]]]:
     """Validate events against telemetry_event.schema.json, returning (valid, rejected)."""
     validator = jsonschema.Draft202012Validator(load_telemetry_schema(schema_path))

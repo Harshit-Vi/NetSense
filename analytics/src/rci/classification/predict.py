@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
 from datetime import UTC, datetime
+from pathlib import Path
 
+import joblib
 import numpy as np
 
-from rci.classification.train import features_to_array
+from rci.classification.rules import STRENGTH_CONFIDENCE_CAPS
+from rci.classification.train import FEATURE_COLUMNS, features_to_array
 from rci.config.loader import load_thresholds
-from rci.evidence.pipeline import _window_bounds
+from rci.evidence.pipeline import make_deterministic_diagnostic_id
 from rci.evidence.stats import compute_evidence_strength
 from rci.explainability.shap_explainer import explain_features_with_shap
 from rci.features.engineering import extract_cell_features
@@ -17,12 +21,26 @@ from rci.preprocessing.cleaning import deduplicate_events, filter_cellular_event
 from rci.preprocessing.validation import validate_events
 
 
+def load_verified_model(model_path: Path, expected_sha256: str) -> dict:
+    """Load a trusted local model bundle after verifying its SHA-256 digest."""
+    if not model_path.exists():
+        raise FileNotFoundError(f"Model artifact not found: {model_path}")
+    actual_sha = hashlib.sha256(model_path.read_bytes()).hexdigest()
+    if actual_sha.lower() != expected_sha256.strip().lower():
+        raise ValueError("Model artifact SHA-256 mismatch; refusing to unpickle untrusted file")
+    bundle = joblib.load(model_path)
+    if list(bundle.get("feature_columns", [])) != list(FEATURE_COLUMNS):
+        raise ValueError("Model artifact feature_columns do not match current FEATURE_COLUMNS")
+    return dict(bundle)
+
+
 def run_ml_diagnostic_pipeline(
     raw_events: list[dict],
     model: object,
     label_encoder: object,
     model_version: str = "root-cause-xgb-v1",
     generated_at: datetime | None = None,
+    min_confidence: float = 0.50,
 ) -> list[dict]:
     """Run privacy aggregation, feature extraction, ML classification, and SHAP attribution."""
     thresholds = load_thresholds()
@@ -39,27 +57,20 @@ def run_ml_diagnostic_pipeline(
         min_sessions=int(privacy_cfg["min_distinct_sessions"]),
         min_observations=int(privacy_cfg["min_observations"]),
         precisions=tuple(int(p) for p in privacy_cfg["geohash_rollup_precisions"]),
+        window_minutes=int(privacy_cfg.get("window_minutes", 60)),
+        max_obs_per_session=int(privacy_cfg.get("max_observations_per_session_per_window", 4)),
     )
 
     now_iso = (generated_at or datetime.now(UTC)).strftime("%Y-%m-%dT%H:%M:%SZ")
     results: list[dict] = []
 
-    for idx, group in enumerate(groups, start=1):
+    for group in groups:
+        if not group.privacy_threshold_met:
+            continue
+
         features = extract_cell_features(
             group.events,
             local_utc_offset_hours=float(features_cfg["local_utc_offset_hours"]),
-        )
-        X = features_to_array([features])
-        proba = model.predict_proba(X)[0]  # type: ignore[attr-defined]
-        pred_idx = int(np.argmax(proba))
-        pred_label = str(label_encoder.inverse_transform([pred_idx])[0])  # type: ignore[attr-defined]
-        confidence = round(float(proba[pred_idx]), 4)
-
-        supporting_evidence = explain_features_with_shap(
-            model=model,
-            features=features,
-            predicted_class_idx=pred_idx,
-            top_k=3,
         )
         strength = compute_evidence_strength(
             observation_count=group.observation_count,
@@ -68,18 +79,41 @@ def run_ml_diagnostic_pipeline(
             high_obs=int(evidence_cfg["high_confidence_observations"]),
             high_sessions=int(evidence_cfg["high_confidence_sessions"]),
         )
-        win_start, win_end = _window_bounds(group.events)
+
+        X = features_to_array([features])
+        proba = model.predict_proba(X)[0]  # type: ignore[attr-defined]
+        pred_idx = int(np.argmax(proba))
+        raw_conf = float(proba[pred_idx])
+        capped_conf = round(min(raw_conf, STRENGTH_CONFIDENCE_CAPS.get(strength, 0.50)), 4)
+
+        if raw_conf < min_confidence or strength == "low":
+            pred_label = "unclassified_degradation"
+        else:
+            pred_label = str(label_encoder.inverse_transform([pred_idx])[0])  # type: ignore[attr-defined]
+
+        supporting_evidence = explain_features_with_shap(
+            model=model,
+            features=features,
+            predicted_class_idx=pred_idx,
+            top_k=3,
+        )
 
         results.append(
             {
-                "diagnostic_id": f"diag_ml_{group.coarse_cell_id}_{group.network_type}_{idx:03d}",
+                "diagnostic_id": make_deterministic_diagnostic_id(
+                    method="ml",
+                    cell_id=group.coarse_cell_id,
+                    network_type=group.network_type,
+                    window_start=group.window_start,
+                    model_version=model_version,
+                ),
                 "coarse_cell_id": group.coarse_cell_id,
-                "analysis_window_start": win_start,
-                "analysis_window_end": win_end,
+                "analysis_window_start": group.window_start,
+                "analysis_window_end": group.window_end,
                 "classification": pred_label,
                 "classification_method": "ml_model",
                 "evidence_strength": strength,
-                "prediction_confidence": confidence,
+                "prediction_confidence": capped_conf,
                 "supporting_evidence": supporting_evidence,
                 "alternative_explanations": [
                     "Model prediction requires independent field verification",
@@ -87,7 +121,7 @@ def run_ml_diagnostic_pipeline(
                 ],
                 "observation_count": group.observation_count,
                 "distinct_session_count": group.distinct_session_count,
-                "privacy_threshold_met": group.privacy_threshold_met,
+                "privacy_threshold_met": True,
                 "evidence_source": "observed_aggregate",
                 "model_version": model_version,
                 "requires_verification": True,

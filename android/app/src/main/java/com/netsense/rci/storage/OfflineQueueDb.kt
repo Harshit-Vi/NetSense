@@ -8,4 +8,5 @@ data class QueuedTelemetryEntity(
     @PrimaryKey val eventId: String,
     val payloadJson: String,
     val createdAtEpochMs: Long,
+    val attemptCount: Int = 0,
 )

@@ -13,5 +13,6 @@
 
 ## 2. Deletion & Enforcement Mechanics
 - **Late-arrival alignment**: `ingest-events` rejects `event_time_bucket` values older than 7 days (`DEFAULT_MAX_STALE_AGE_MS`), matching the local offline queue expiry.
-- **Automated purge (Planned)**: A scheduled database job will delete `telemetry_events` rows where `event_time_bucket < now() - interval '90 days'`.
-- **Suppression over release**: Any cell/window aggregate failing `distinct_session_count >= 10` is never written to `public_cell_stats` (or is rolled up to a 6- or 5-character geohash prefix before release).
+- **Raw telemetry purge**: Implemented in `public.purge_expired_telemetry_events(90)` (`20261115000000_telemetry_retention_purge.sql`), with conditional daily `pg_cron` scheduling when `pg_cron` is available (requires owner verification on hosted DB).
+- **Aggregate purge**: Implemented in `public.purge_expired_aggregates(24)` (`20261204010000_wp2_aggregate_retention.sql`); schedule disabled by default until owner enables.
+- **Suppression over release**: Any cell/window aggregate failing `distinct_session_count >= 10` is never written to `public_cell_stats` or `cell_diagnostics` (enforced by SQL `CHECK` constraints and RLS).

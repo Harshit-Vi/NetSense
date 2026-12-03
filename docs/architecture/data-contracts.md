@@ -1,9 +1,9 @@
 # NetSense Data Contracts & Versioning
 
 ## 1. Canonical Schemas
-- **Telemetry**: [telemetry_event.schema.json](file:///c:/Users/rishu/GitHub/NetSense/schemas/telemetry_event.schema.json) (JSON Schema Draft 2020-12, `additionalProperties: false`).
-- **Diagnostics**: [diagnostic_result.schema.json](file:///c:/Users/rishu/GitHub/NetSense/schemas/diagnostic_result.schema.json) (JSON Schema Draft 2020-12, `additionalProperties: false`).
-- **OpenAPI**: [openapi.yaml](file:///c:/Users/rishu/GitHub/NetSense/docs/api/openapi.yaml) (`v0.2.0`).
+- **Telemetry**: [telemetry_event.schema.json](../../schemas/telemetry_event.schema.json) (JSON Schema Draft 2020-12, `additionalProperties: false`).
+- **Diagnostics**: [diagnostic_result.schema.json](../../schemas/diagnostic_result.schema.json) (JSON Schema Draft 2020-12, `additionalProperties: false`).
+- **OpenAPI**: [openapi.yaml](../api/openapi.yaml) (`v0.2.0`).
 
 ## 2. Cross-Layer Parity
 All five layers enforce identical field names, enums, nullability, 7-char geohash (`^[0-9b-hjkmnp-z]{7}$`), 15-min UTC boundary (`^\d{4}-\d{2}-\d{2}T\d{2}:(00|15|30|45):00Z$`), and `wifi` cellular-field exclusion:

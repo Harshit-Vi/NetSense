@@ -13,6 +13,21 @@ interface TelemetryDao {
     @Query("SELECT * FROM queued_telemetry ORDER BY createdAtEpochMs ASC LIMIT :limit")
     suspend fun fetchBatch(limit: Int = 100): List<QueuedTelemetryEntity>
 
+    @Query("SELECT COUNT(*) FROM queued_telemetry")
+    suspend fun count(): Int
+
+    @Query(
+        "DELETE FROM queued_telemetry WHERE eventId IN " +
+            "(SELECT eventId FROM queued_telemetry ORDER BY createdAtEpochMs ASC LIMIT :excess)"
+    )
+    suspend fun deleteOldest(excess: Int)
+
+    @Query("UPDATE queued_telemetry SET attemptCount = attemptCount + 1 WHERE eventId IN (:eventIds)")
+    suspend fun incrementAttempts(eventIds: List<String>)
+
+    @Query("DELETE FROM queued_telemetry WHERE attemptCount >= :maxAttempts")
+    suspend fun dropExhausted(maxAttempts: Int): Int
+
     @Query("DELETE FROM queued_telemetry WHERE eventId IN (:eventIds)")
     suspend fun deleteByIds(eventIds: List<String>)
 

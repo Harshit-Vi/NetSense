@@ -1,1 +1,0 @@
-"""rci.ai package (placeholder)."""

@@ -42,3 +42,6 @@ analytics/models/**/*.xgb
 # Logs/temp
 *.log
 .DS_Store
+supabase/.temp/
+*.tsbuildinfo
+*.egg-info/

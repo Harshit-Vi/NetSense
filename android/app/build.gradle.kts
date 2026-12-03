@@ -1,8 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.devtools.ksp")
 }
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val ingestUrl: String = (localProps.getProperty("NETSENSE_INGEST_URL") ?: "").trim()
+val supabaseAnonKey: String = (localProps.getProperty("NETSENSE_ANON_KEY") ?: "").trim()
 
 android {
     namespace = "com.netsense.rci"
@@ -15,6 +24,12 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "INGEST_URL", "\"$ingestUrl\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {

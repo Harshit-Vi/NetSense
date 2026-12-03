@@ -9,13 +9,13 @@ description = "Privacy-preserving rural connectivity intelligence analytics scaf
 requires-python = ">=3.11"
 dependencies = [
     "PyYAML>=6.0",
+    "jsonschema>=4.20",
 ]
 
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
     "ruff>=0.4",
-    "jsonschema>=4.20",
 ]
 ml = [
     "scikit-learn>=1.5",
@@ -26,6 +26,10 @@ ml = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"rci.config" = ["*.yaml"]
+"rci.schemas" = ["*.json"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

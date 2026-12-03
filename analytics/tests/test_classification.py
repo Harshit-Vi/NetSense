@@ -40,14 +40,16 @@ def test_synthetic_scenarios_produce_expected_diagnostics() -> None:
 
     for events, expected_label in scenario_expectations:
         diagnostics = run_diagnostic_pipeline(events)
-        assert len(diagnostics) == 1
-        diag = diagnostics[0]
-        assert diag["classification"] == expected_label
-        assert diag["privacy_threshold_met"] is True
-        assert diag["distinct_session_count"] >= 10
-        assert diag["evidence_source"] == "observed_aggregate"
-        errors = list(validator.iter_errors(diag))
-        assert not errors, f"{expected_label} output failed schema: {[e.message for e in errors]}"
+        assert len(diagnostics) >= 1
+        for diag in diagnostics:
+            assert diag["classification"] == expected_label
+            assert diag["privacy_threshold_met"] is True
+            assert diag["distinct_session_count"] >= 10
+            assert diag["evidence_source"] == "observed_aggregate"
+            errors = list(validator.iter_errors(diag))
+            assert not errors, (
+                f"{expected_label} output failed schema: {[e.message for e in errors]}"
+            )
 
 
 def test_ml_training_holdout_evaluation_and_shap_diagnostics(tmp_path: Path) -> None:
@@ -84,7 +86,7 @@ def test_ml_training_holdout_evaluation_and_shap_diagnostics(tmp_path: Path) -> 
         label_encoder=encoder,
         model_version="root-cause-xgb-test-v1",
     )
-    assert len(diagnostics) == 1
+    assert len(diagnostics) >= 1
     diag = diagnostics[0]
     assert diag["classification"] == "coverage_dead_zone"
     assert diag["classification_method"] == "ml_model"

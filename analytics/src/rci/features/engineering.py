@@ -76,6 +76,7 @@ def extract_cell_features(
             "latency_median_ms": None,
             "packet_loss_median_pct": None,
             "jitter_median_ms": None,
+            "performance_observation_count": 0,
             "time_of_day_bucket": None,
             "observation_count": 0,
             "distinct_session_count": 0,
@@ -85,6 +86,20 @@ def extract_cell_features(
     net_loss_count = sum(1 for e in cellular if e.get("event_type") == "network_loss")
     transition_count = sum(1 for e in cellular if e.get("event_type") == "network_transition")
     failure_count = no_service_count + net_loss_count
+    perf_obs_count = sum(
+        1
+        for e in cellular
+        if any(
+            e.get(k) is not None
+            for k in (
+                "download_speed_mbps",
+                "upload_speed_mbps",
+                "latency_ms",
+                "packet_loss_pct",
+                "jitter_ms",
+            )
+        )
+    )
 
     tod_counts = Counter(
         _local_time_of_day_bucket(e["event_time_bucket"], local_utc_offset_hours)
@@ -106,6 +121,7 @@ def extract_cell_features(
         "latency_median_ms": _median(_numeric_values(cellular, "latency_ms")),
         "packet_loss_median_pct": _median(_numeric_values(cellular, "packet_loss_pct")),
         "jitter_median_ms": _median(_numeric_values(cellular, "jitter_ms")),
+        "performance_observation_count": perf_obs_count,
         "time_of_day_bucket": dominant_tod,
         "observation_count": obs_count,
         "distinct_session_count": distinct_sessions,

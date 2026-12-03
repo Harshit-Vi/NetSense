@@ -2,17 +2,15 @@
 
 from __future__ import annotations
 
-from pathlib import Path
+from importlib import resources
 
 import yaml
 
-CONFIG_DIR = Path(__file__).resolve().parent
-
 
 def load_yaml_config(filename: str) -> dict:
-    """Load a YAML configuration file from rci.config."""
-    path = CONFIG_DIR / filename
-    return yaml.safe_load(path.read_text(encoding="utf-8"))
+    """Load a YAML configuration file packaged inside rci.config."""
+    text = resources.files("rci.config").joinpath(filename).read_text(encoding="utf-8")
+    return yaml.safe_load(text)
 
 
 def load_thresholds() -> dict:

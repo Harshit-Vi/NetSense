@@ -24,7 +24,7 @@ class PrivacyTransformsTest {
     @Test
     fun sessionRotatorRotatesAfterInterval() {
         var now = Instant.parse("2026-10-03T10:00:00Z")
-        val rotator = SessionRotator(Duration.ofMinutes(60)) { now }
+        val rotator = SessionRotator(Duration.ofMinutes(60), clock = { now })
 
         val first = rotator.currentSessionId()
         now = Instant.parse("2026-10-03T10:30:00Z")

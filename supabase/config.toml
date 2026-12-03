@@ -6,8 +6,15 @@ port = 54321
 
 [db]
 port = 54322
-major_version = 15
+major_version = 17
 
 # Disable local Supabase Logflare/analytics collection to minimize metadata retention.
 [analytics]
 enabled = false
+
+# Note: verify_jwt = true validates Supabase JWT/anon key; the anon key is NOT user authentication.
+[functions.ingest-events]
+verify_jwt = true
+
+[functions.evidence-copilot]
+verify_jwt = true

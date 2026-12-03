@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from datetime import UTC, datetime, timedelta
@@ -31,8 +32,6 @@ FEATURE_COLUMNS: tuple[str, ...] = (
     "latency_median_ms",
     "packet_loss_median_pct",
     "jitter_median_ms",
-    "observation_count",
-    "distinct_session_count",
 )
 
 SCENARIO_TO_LABEL: dict[str, str] = {
@@ -140,7 +139,16 @@ def train_classifier(
     if save_model_dir is not None:
         save_model_dir.mkdir(parents=True, exist_ok=True)
         model_path = save_model_dir / f"{model_version}.joblib"
-        joblib.dump({"model": model, "label_encoder": encoder}, model_path)
+        joblib.dump(
+            {
+                "model": model,
+                "label_encoder": encoder,
+                "feature_columns": list(FEATURE_COLUMNS),
+                "model_version": model_version,
+            },
+            model_path,
+        )
+        metadata["artifact_sha256"] = hashlib.sha256(model_path.read_bytes()).hexdigest()
 
     if save_metadata_dir is not None:
         save_metadata_dir.mkdir(parents=True, exist_ok=True)

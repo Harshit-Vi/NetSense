@@ -1,18 +1,24 @@
-# Privacy Policy (Project Placeholder)
+# NetSense Privacy Policy (Draft for Legal & Community Review)
 
-## Data collected (intended)
-- Coarse, anonymized connectivity telemetry.
-- Time-bucketed, non-identifying signal and network metrics.
-- Aggregated location cells (not precise GPS traces).
+> **Status**: Engineering draft for legal and community governance review. Do not represent as final legal counsel.
 
-## Data never collected
-- Raw personal identifiers (name, email, phone number).
-- Exact long-term device identifiers.
-- Precise location history linked to a person.
+## 1. Data Collected (Only After Explicit Consent)
+- **Coarse geographical cell**: 7-character base-32 geohash (`coarse_cell_id`), computed on-device from location. Raw latitude and longitude are never stored, logged, or transmitted.
+- **Coarse time bucket**: Event timestamps floored on-device to 15-minute UTC boundaries (`event_time_bucket`).
+- **Rotating pseudonymous session ID**: Randomly generated `device_session_id` rotated every 60 minutes without persistent hardware identifiers.
+- **Network & radio metrics**: Network technology (`2g`/`3g`/`4g`/`5g`/`wifi`), signal measurements (`signal_dbm`, `rsrp`, `rssi`, `sinr`), and connectivity events (`signal_sample`, `network_loss`, `no_service`, `network_transition`). Missing values remain `null`.
 
-## k-Anonymity policy
-- Analytics outputs should enforce a minimum crowd size `k` before publication.
-- Default scaffold target: `k >= 10` (tunable by governance decision).
-- Records below threshold must be suppressed or aggregated.
+## 2. Data Never Collected
+- Name, email address, phone number, contacts, or account credentials.
+- Persistent hardware or advertising identifiers (`IMEI`, `IMSI`, `ANDROID_ID`, MAC address).
+- Raw GPS coordinates or continuous location histories.
+- Browsing history or application payload contents.
 
-> This file is a non-legal placeholder and must be reviewed before deployment.
+## 3. Contributor Threshold (`k = 10`) & Semantics
+- Public aggregates (`public_cell_stats`) and diagnostics (`cell_diagnostics`) require at least **`k = 10` distinct `device_session_id` values** and **15 observations** before release.
+- **Important limitation**: Because session IDs rotate, `distinct_session_count` is a count of **rotating sessions, not unique people**. A single device active across multiple rotation windows can contribute multiple sessions.
+
+## 4. Retention, Opt-Out & Withdrawal
+- **Local offline queue**: Unsent events are retained up to 7 days and deleted immediately when the user withdraws consent.
+- **Raw telemetry (`telemetry_events`)**: Subject to a 90-day rolling purge (`purge_expired_telemetry_events(90)`).
+- **Withdrawal limitation**: Turning off consent stops future collection and clears the local queue, but already-uploaded events cannot be retroactively isolated or deleted because NetSense stores no persistent user or device identifier.

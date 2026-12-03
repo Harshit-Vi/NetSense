@@ -26,6 +26,16 @@ FEATURE_UNITS: dict[str, str] = {
 }
 
 
+_EXPLAINER_CACHE: dict[int, shap.TreeExplainer] = {}
+
+
+def _get_explainer(model: object) -> shap.TreeExplainer:
+    key = id(model)
+    if key not in _EXPLAINER_CACHE:
+        _EXPLAINER_CACHE[key] = shap.TreeExplainer(model)
+    return _EXPLAINER_CACHE[key]
+
+
 def explain_features_with_shap(
     model: object,
     features: dict,
@@ -37,7 +47,7 @@ def explain_features_with_shap(
     Note: SHAP explains model behaviour, not physical causation.
     """
     X = features_to_array([features])
-    explainer = shap.TreeExplainer(model)
+    explainer = _get_explainer(model)
     shap_values = explainer.shap_values(X)
 
     # shap >= 0.45 returns (n_samples, n_features, n_classes) ndarray for multiclass trees,

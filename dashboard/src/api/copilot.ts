@@ -1,5 +1,5 @@
+import { ApiEnvConfig, isExplicitDemoMode, validateLiveEnvConfig } from "../config";
 import { CopilotResponse, DiagnosticResult } from "../types";
-import { ApiEnvConfig, isExplicitDemoMode } from "./cells";
 
 export async function askEvidenceCopilot(
   question: string,
@@ -12,12 +12,16 @@ export async function askEvidenceCopilot(
   fetchFn: typeof fetch = fetch,
 ): Promise<CopilotResponse> {
   if (!isExplicitDemoMode(env)) {
-    const res = await fetchFn(`${env.supabaseUrl}/functions/v1/evidence-copilot`, {
+    const checked = validateLiveEnvConfig(env);
+    if (!checked.ok) {
+      throw new Error(`Configuration error: ${checked.error}`);
+    }
+    const res = await fetchFn(`${checked.supabaseUrl}/functions/v1/evidence-copilot`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        apikey: env.supabaseAnonKey!,
-        Authorization: `Bearer ${env.supabaseAnonKey!}`,
+        apikey: checked.supabaseAnonKey,
+        Authorization: `Bearer ${checked.supabaseAnonKey}`,
       },
       body: JSON.stringify({ question }),
     });
@@ -41,6 +45,8 @@ export async function askEvidenceCopilot(
   const selected = (matched.length > 0 ? matched : eligible).slice(0, 4);
 
   return {
+    service_type: "rule_based_summary",
+    refused: false,
     answer: selected.length
       ? selected
           .map(

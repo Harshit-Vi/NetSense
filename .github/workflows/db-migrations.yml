@@ -15,6 +15,20 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - name: Validate SQL migrations exist and check RLS statements
@@ -22,3 +36,13 @@ jobs:
           ls -1 supabase/migrations/*.sql
           grep -q "enable row level security" supabase/migrations/20261001000000_telemetry_events_and_public_cell_stats.sql
           grep -q "enable row level security" supabase/migrations/20261101000000_cell_diagnostics_and_ml_outputs.sql
+      - name: Apply migrations and run privacy verification script
+        env:
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          for f in supabase/migrations/*.sql; do
+            echo "Applying $f"
+            psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f "$f"
+          done
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/scripts/verify_deployment_privacy.sql

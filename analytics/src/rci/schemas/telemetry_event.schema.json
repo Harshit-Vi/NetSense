@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/schemas/telemetry_event.schema.json",
+  "title": "TelemetryEvent",
+  "description": "Canonical privacy-preserving telemetry event contract for NetSense.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "event_time_bucket",
+    "coarse_cell_id",
+    "event_type",
+    "network_type"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$",
+      "description": "Unique UUID v4 event identifier for deduplication"
+    },
+    "event_time_bucket": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:(00|15|30|45):00Z$",
+      "description": "UTC ISO-8601 timestamp floored to a 15-minute boundary"
+    },
+    "coarse_cell_id": {
+      "type": "string",
+      "pattern": "^[0-9b-hjkmnp-z]{7}$",
+      "description": "7-character base-32 geohash cell identifier (no raw GPS coordinates)"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "signal_sample",
+        "network_loss",
+        "no_service",
+        "network_transition",
+        "performance_sample"
+      ],
+      "description": "Type of network observation or connectivity event"
+    },
+    "network_type": {
+      "type": "string",
+      "enum": ["unknown", "2g", "3g", "4g", "5g", "wifi"],
+      "description": "Normalized network technology"
+    },
+    "operator_class": {
+      "type": ["string", "null"],
+      "pattern": "^[a-z0-9_]{1,32}$",
+      "description": "Normalized operator category"
+    },
+    "device_session_id": {
+      "type": ["string", "null"],
+      "pattern": "^[A-Za-z0-9_-]{8,64}$",
+      "description": "Rotating pseudonymous session identifier"
+    },
+    "signal_dbm": {
+      "type": ["number", "null"],
+      "minimum": -140,
+      "maximum": 0,
+      "description": "Generic received signal power in dBm"
+    },
+    "rsrp": {
+      "type": ["integer", "null"],
+      "minimum": -140,
+      "maximum": -40,
+      "description": "LTE/5G Reference Signal Received Power in dBm"
+    },
+    "rssi": {
+      "type": ["integer", "null"],
+      "minimum": -140,
+      "maximum": 0,
+      "description": "Received Signal Strength Indicator in dBm"
+    },
+    "sinr": {
+      "type": ["integer", "null"],
+      "minimum": -30,
+      "maximum": 50,
+      "description": "Signal-to-Interference-plus-Noise Ratio in dB"
+    },
+    "download_speed_mbps": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "Measured download throughput in Mbps"
+    },
+    "upload_speed_mbps": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "Measured upload throughput in Mbps"
+    },
+    "latency_ms": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 60000,
+      "description": "Measured network response latency in milliseconds"
+    },
+    "packet_loss_pct": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 100,
+      "description": "Measured packet-loss percentage"
+    },
+    "jitter_ms": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "maximum": 10000,
+      "description": "Measured packet delay variation in milliseconds"
+    },
+    "measurement_duration_ms": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 300000,
+      "description": "Duration of active/passive performance measurement in milliseconds"
+    },
+    "measurement_method": {
+      "type": ["string", "null"],
+      "enum": ["passive", "active", null],
+      "description": "How the performance measurement was obtained"
+    },
+    "measurement_quality": {
+      "type": ["string", "null"],
+      "enum": ["low", "medium", "high", null],
+      "description": "Measurement quality indicator"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "network_type": { "const": "wifi" } },
+        "required": ["network_type"]
+      },
+      "then": {
+        "properties": {
+          "rsrp": { "type": "null" },
+          "rssi": { "type": "null" },
+          "sinr": { "type": "null" }
+        }
+      }
+    }
+  ]
+}

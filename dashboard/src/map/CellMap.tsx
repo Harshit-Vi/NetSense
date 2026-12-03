@@ -19,7 +19,7 @@ const COLOR_MAP: Record<string, string> = {
 export function CellMap({ diagnostics, selectedCellId, onSelectCell }: CellMapProps) {
   return (
     <section className="panel">
-      <h2>Geohash Connectivity Grid</h2>
+      <h2>Geohash Cell Grid (coarse cells, not GPS routes)</h2>
       <div className="cell-grid">
         {diagnostics.map((d) => {
           const isInferred = d.evidence_source === "inferred_estimate";

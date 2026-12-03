@@ -43,6 +43,8 @@
 | **Development Branch** | `phase1-foundation` |
 
 > **Project status:** This document describes the proposed complete architecture. A component listed in the architecture or repository tree should be considered planned until its implementation, integration and tests have been verified.
+>
+> **Current implementation note (2026-12-04):** Core edge sanitization, Supabase ingestion (`ingest-events`), PostGIS RLS/retention, Python analytics (`rules-v2`, XGBoost/SHAP, Isolation Forest, DBSCAN), Android JVM telemetry pipeline, deterministic rule-based Evidence Copilot, and the React dashboard are implemented and unit/integration tested locally. **Planned / not yet implemented:** LLM/RAG copilot, on-device LiteRT/TFLite model inference, interactive geographic tile map (dashboard currently renders geohash cell cards/tables), physical-device radio/battery validation, and production dashboard/release-signing deployment. See [docs/implementation/feature-status.md](docs/implementation/feature-status.md).
 
 ---
 

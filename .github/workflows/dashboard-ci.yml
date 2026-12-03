@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - 'dashboard/**'
+      - 'schemas/**'
       - '.github/workflows/dashboard-ci.yml'
   pull_request:
     paths:
       - 'dashboard/**'
+      - 'schemas/**'
 
 permissions:
   contents: read
@@ -24,7 +26,11 @@ jobs:
       - name: Install, Typecheck, Test, and Build
         working-directory: dashboard
         run: |
-          npm install
+          npm ci
           npm run typecheck
           npm test
           npm run build
+          if grep -q "service_role" dist/assets/*.js; then
+            echo "Found service_role in production bundle"
+            exit 1
+          fi

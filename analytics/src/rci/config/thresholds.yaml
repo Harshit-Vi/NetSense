@@ -1,7 +1,11 @@
 privacy:
   min_distinct_sessions: 10
   min_observations: 15
+  window_minutes: 60
+  max_observations_per_session_per_window: 4
   geohash_rollup_precisions: [7, 6, 5]
+  public_min_precision: 7
+  lookback_hours: 48
 
 evidence:
   wilson_z: 1.96

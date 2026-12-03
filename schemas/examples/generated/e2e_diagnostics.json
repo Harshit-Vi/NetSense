@@ -1,0 +1,352 @@
+[
+  {
+    "diagnostic_id": "diag_rules_tv2nz4y_4g_20261003T120000Z_rules-v2",
+    "coarse_cell_id": "tv2nz4y",
+    "analysis_window_start": "2026-10-03T12:00:00Z",
+    "analysis_window_end": "2026-10-03T13:00:00Z",
+    "classification": "healthy_coverage",
+    "classification_method": "rules",
+    "evidence_strength": "medium",
+    "prediction_confidence": 0.8,
+    "supporting_evidence": [
+      {
+        "metric": "rsrp_median",
+        "value": -83.5,
+        "unit": "dBm",
+        "observation": "Adequate median RSRP"
+      },
+      {
+        "metric": "signal_failure_ratio",
+        "value": 0.0357,
+        "unit": "ratio",
+        "observation": "Low failure ratio"
+      }
+    ],
+    "alternative_explanations": [
+      "Localized indoor dead spots not captured in aggregate"
+    ],
+    "observation_count": 56,
+    "distinct_session_count": 14,
+    "privacy_threshold_met": true,
+    "evidence_source": "observed_aggregate",
+    "model_version": "rules-v2",
+    "requires_verification": false,
+    "generated_at": "2026-10-03T13:05:00Z"
+  },
+  {
+    "diagnostic_id": "diag_rules_tv2nz4z_4g_20261003T120000Z_rules-v2",
+    "coarse_cell_id": "tv2nz4z",
+    "analysis_window_start": "2026-10-03T12:00:00Z",
+    "analysis_window_end": "2026-10-03T13:00:00Z",
+    "classification": "coverage_dead_zone",
+    "classification_method": "rules",
+    "evidence_strength": "medium",
+    "prediction_confidence": 0.75,
+    "supporting_evidence": [
+      {
+        "metric": "rsrp_median",
+        "value": -118.0,
+        "unit": "dBm",
+        "observation": "Persistently weak median RSRP"
+      },
+      {
+        "metric": "no_service_ratio",
+        "value": 0.1667,
+        "unit": "ratio",
+        "observation": "Recurring no-service observations"
+      },
+      {
+        "metric": "network_loss_ratio",
+        "value": 0.2083,
+        "unit": "ratio",
+        "observation": "Elevated network-loss ratio"
+      }
+    ],
+    "alternative_explanations": [
+      "Indoor attenuation or terrain shadowing",
+      "Temporary service degradation"
+    ],
+    "observation_count": 48,
+    "distinct_session_count": 12,
+    "privacy_threshold_met": true,
+    "evidence_source": "observed_aggregate",
+    "model_version": "rules-v2",
+    "requires_verification": true,
+    "generated_at": "2026-10-03T13:05:00Z"
+  },
+  {
+    "diagnostic_id": "diag_rules_tv2nz4z_4g_20261003T130000Z_rules-v2",
+    "coarse_cell_id": "tv2nz4z",
+    "analysis_window_start": "2026-10-03T13:00:00Z",
+    "analysis_window_end": "2026-10-03T14:00:00Z",
+    "classification": "coverage_dead_zone",
+    "classification_method": "rules",
+    "evidence_strength": "medium",
+    "prediction_confidence": 0.75,
+    "supporting_evidence": [
+      {
+        "metric": "rsrp_median",
+        "value": -117.5,
+        "unit": "dBm",
+        "observation": "Persistently weak median RSRP"
+      },
+      {
+        "metric": "no_service_ratio",
+        "value": 0.1667,
+        "unit": "ratio",
+        "observation": "Recurring no-service observations"
+      },
+      {
+        "metric": "network_loss_ratio",
+        "value": 0.2083,
+        "unit": "ratio",
+        "observation": "Elevated network-loss ratio"
+      }
+    ],
+    "alternative_explanations": [
+      "Indoor attenuation or terrain shadowing",
+      "Temporary service degradation"
+    ],
+    "observation_count": 24,
+    "distinct_session_count": 12,
+    "privacy_threshold_met": true,
+    "evidence_source": "observed_aggregate",
+    "model_version": "rules-v2",
+    "requires_verification": true,
+    "generated_at": "2026-10-03T13:05:00Z"
+  },
+  {
+    "diagnostic_id": "diag_rules_tv2nz5b_4g_20261003T120000Z_rules-v2",
+    "coarse_cell_id": "tv2nz5b",
+    "analysis_window_start": "2026-10-03T12:00:00Z",
+    "analysis_window_end": "2026-10-03T13:00:00Z",
+    "classification": "congestion_like_degradation",
+    "classification_method": "rules",
+    "evidence_strength": "medium",
+    "prediction_confidence": 0.75,
+    "supporting_evidence": [
+      {
+        "metric": "rsrp_median",
+        "value": -85.5,
+        "unit": "dBm",
+        "observation": "Signal strength is adequate"
+      },
+      {
+        "metric": "download_speed_median_mbps",
+        "value": 1.36,
+        "unit": "Mbps",
+        "observation": "Low median download throughput despite adequate signal"
+      },
+      {
+        "metric": "latency_median_ms",
+        "value": 285.3,
+        "unit": "ms",
+        "observation": "Elevated median latency"
+      },
+      {
+        "metric": "packet_loss_median_pct",
+        "value": 7.02,
+        "unit": "pct",
+        "observation": "Elevated median packet loss"
+      }
+    ],
+    "alternative_explanations": [
+      "Backhaul bottleneck or local server throttling",
+      "Unobserved interference outside RSRP"
+    ],
+    "observation_count": 56,
+    "distinct_session_count": 14,
+    "privacy_threshold_met": true,
+    "evidence_source": "observed_aggregate",
+    "model_version": "rules-v2",
+    "requires_verification": true,
+    "generated_at": "2026-10-03T13:05:00Z"
+  },
+  {
+    "diagnostic_id": "diag_rules_tv2nz5b_4g_20261003T130000Z_rules-v2",
+    "coarse_cell_id": "tv2nz5b",
+    "analysis_window_start": "2026-10-03T13:00:00Z",
+    "analysis_window_end": "2026-10-03T14:00:00Z",
+    "classification": "congestion_like_degradation",
+    "classification_method": "rules",
+    "evidence_strength": "medium",
+    "prediction_confidence": 0.75,
+    "supporting_evidence": [
+      {
+        "metric": "rsrp_median",
+        "value": -87.0,
+        "unit": "dBm",
+        "observation": "Signal strength is adequate"
+      },
+      {
+        "metric": "download_speed_median_mbps",
+        "value": 1.22,
+        "unit": "Mbps",
+        "observation": "Low median download throughput despite adequate signal"
+      },
+      {
+        "metric": "latency_median_ms",
+        "value": 249.4,
+        "unit": "ms",
+        "observation": "Elevated median latency"
+      },
+      {
+        "metric": "packet_loss_median_pct",
+        "value": 7.49,
+        "unit": "pct",
+        "observation": "Elevated median packet loss"
+      }
+    ],
+    "alternative_explanations": [
+      "Backhaul bottleneck or local server throttling",
+      "Unobserved interference outside RSRP"
+    ],
+    "observation_count": 28,
+    "distinct_session_count": 14,
+    "privacy_threshold_met": true,
+    "evidence_source": "observed_aggregate",
+    "model_version": "rules-v2",
+    "requires_verification": true,
+    "generated_at": "2026-10-03T13:05:00Z"
+  },
+  {
+    "diagnostic_id": "diag_rules_tv2nz5c_4g_20261003T120000Z_rules-v2",
+    "coarse_cell_id": "tv2nz5c",
+    "analysis_window_start": "2026-10-03T12:00:00Z",
+    "analysis_window_end": "2026-10-03T13:00:00Z",
+    "classification": "handover_instability",
+    "classification_method": "rules",
+    "evidence_strength": "medium",
+    "prediction_confidence": 0.8,
+    "supporting_evidence": [
+      {
+        "metric": "transition_rate",
+        "value": 0.4375,
+        "unit": "ratio",
+        "observation": "Repeated cellular technology or cell transitions"
+      },
+      {
+        "metric": "rsrp_median",
+        "value": -97.5,
+        "unit": "dBm",
+        "observation": "Observed median RSRP during transitions"
+      }
+    ],
+    "alternative_explanations": [
+      "Contributors moving rapidly along a highway or rail corridor",
+      "Cell-edge coverage overlap"
+    ],
+    "observation_count": 48,
+    "distinct_session_count": 12,
+    "privacy_threshold_met": true,
+    "evidence_source": "observed_aggregate",
+    "model_version": "rules-v2",
+    "requires_verification": true,
+    "generated_at": "2026-10-03T13:05:00Z"
+  },
+  {
+    "diagnostic_id": "diag_rules_tv2nz5c_4g_20261003T130000Z_rules-v2",
+    "coarse_cell_id": "tv2nz5c",
+    "analysis_window_start": "2026-10-03T13:00:00Z",
+    "analysis_window_end": "2026-10-03T14:00:00Z",
+    "classification": "handover_instability",
+    "classification_method": "rules",
+    "evidence_strength": "medium",
+    "prediction_confidence": 0.73,
+    "supporting_evidence": [
+      {
+        "metric": "transition_rate",
+        "value": 0.2917,
+        "unit": "ratio",
+        "observation": "Repeated cellular technology or cell transitions"
+      },
+      {
+        "metric": "rsrp_median",
+        "value": -94.5,
+        "unit": "dBm",
+        "observation": "Observed median RSRP during transitions"
+      }
+    ],
+    "alternative_explanations": [
+      "Contributors moving rapidly along a highway or rail corridor",
+      "Cell-edge coverage overlap"
+    ],
+    "observation_count": 24,
+    "distinct_session_count": 12,
+    "privacy_threshold_met": true,
+    "evidence_source": "observed_aggregate",
+    "model_version": "rules-v2",
+    "requires_verification": true,
+    "generated_at": "2026-10-03T13:05:00Z"
+  },
+  {
+    "diagnostic_id": "diag_rules_tv2nz5d_4g_20261003T120000Z_rules-v2",
+    "coarse_cell_id": "tv2nz5d",
+    "analysis_window_start": "2026-10-03T12:00:00Z",
+    "analysis_window_end": "2026-10-03T13:00:00Z",
+    "classification": "service_outage",
+    "classification_method": "rules",
+    "evidence_strength": "medium",
+    "prediction_confidence": 0.8,
+    "supporting_evidence": [
+      {
+        "metric": "no_service_ratio",
+        "value": 0.4792,
+        "unit": "ratio",
+        "observation": "High proportion of no-service events"
+      },
+      {
+        "metric": "wilson_failure_lower_bound",
+        "value": 0.7283,
+        "unit": "ratio",
+        "observation": "95% Wilson lower bound on failure rate"
+      }
+    ],
+    "alternative_explanations": [
+      "Planned operator maintenance",
+      "Localized power outage or backhaul disruption"
+    ],
+    "observation_count": 48,
+    "distinct_session_count": 12,
+    "privacy_threshold_met": true,
+    "evidence_source": "observed_aggregate",
+    "model_version": "rules-v2",
+    "requires_verification": true,
+    "generated_at": "2026-10-03T13:05:00Z"
+  },
+  {
+    "diagnostic_id": "diag_rules_tv2nz5d_4g_20261003T130000Z_rules-v2",
+    "coarse_cell_id": "tv2nz5d",
+    "analysis_window_start": "2026-10-03T13:00:00Z",
+    "analysis_window_end": "2026-10-03T14:00:00Z",
+    "classification": "service_outage",
+    "classification_method": "rules",
+    "evidence_strength": "medium",
+    "prediction_confidence": 0.8,
+    "supporting_evidence": [
+      {
+        "metric": "no_service_ratio",
+        "value": 0.5,
+        "unit": "ratio",
+        "observation": "High proportion of no-service events"
+      },
+      {
+        "metric": "wilson_failure_lower_bound",
+        "value": 0.4271,
+        "unit": "ratio",
+        "observation": "95% Wilson lower bound on failure rate"
+      }
+    ],
+    "alternative_explanations": [
+      "Planned operator maintenance",
+      "Localized power outage or backhaul disruption"
+    ],
+    "observation_count": 24,
+    "distinct_session_count": 12,
+    "privacy_threshold_met": true,
+    "evidence_source": "observed_aggregate",
+    "model_version": "rules-v2",
+    "requires_verification": true,
+    "generated_at": "2026-10-03T13:05:00Z"
+  }
+]

@@ -10,13 +10,13 @@ data class PerformanceMetrics(
     val packetLossPct: Double? = null,
     val jitterMs: Double? = null,
     val measurementDurationMs: Int? = null,
-    val measurementMethod: String = "passive",
+    val measurementMethod: String? = null,
     val measurementQuality: String? = null,
 )
 
 /**
- * Collects network performance metrics while enforcing opt-in and data-cap limits
- * for active tests. Missing values remain null.
+ * Guards optional active performance tests behind explicit consent, battery, and data-cap checks.
+ * Missing measurements always remain null (never emits placeholder metrics).
  */
 class NetworkMetricsCollector {
     fun shouldRunActiveTest(
@@ -31,10 +31,5 @@ class NetworkMetricsCollector {
         isCharging = isCharging,
         isPowerSaveMode = isPowerSaveMode,
         samplerAllowsActive = samplerAllowsActive,
-    )
-
-    fun passivePlaceholder(): PerformanceMetrics = PerformanceMetrics(
-        measurementMethod = "passive",
-        measurementQuality = "low",
     )
 }

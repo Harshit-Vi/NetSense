@@ -54,6 +54,8 @@ export interface DiagnosticResult {
 }
 
 export interface CopilotResponse {
+  service_type?: "rule_based_summary";
+  refused?: boolean;
   answer: string;
   cited_cells: string[];
   records: DiagnosticResult[];
