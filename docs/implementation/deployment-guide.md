@@ -1,0 +1,29 @@
+# NetSense Deployment Guide
+
+## 1. Database & Edge Functions (Supabase)
+1. Link target project: `supabase link --project-ref <project-ref>`
+2. Push migrations: `supabase db push --remote --yes`
+3. Deploy functions:
+   - `supabase functions deploy ingest-events --yes`
+   - `supabase functions deploy evidence-copilot --yes`
+4. Verify RLS & purge function: run [verify_deployment_privacy.sql](file:///c:/Users/rishu/GitHub/NetSense/supabase/scripts/verify_deployment_privacy.sql) and confirm `pg_cron` job `netsense-purge-telemetry-90d` is active in the Supabase Dashboard.
+
+## 2. Analytics Worker Container
+Build and dry-run locally (pass `.env` at runtime, never bake secrets into the image):
+```powershell
+docker build -f analytics/Dockerfile -t netsense-analytics:latest .
+docker run --rm --env-file .env netsense-analytics:latest --dry-run
+```
+
+## 3. Web Dashboard
+Configure `dashboard/.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DEMO_MODE=false`), then run:
+```powershell
+npm --prefix dashboard run typecheck
+npm --prefix dashboard test
+npm --prefix dashboard run build
+```
+Deploy `dashboard/dist/` to your HTTPS static host.
+
+## 4. Android Build
+Run unit tests: `cd android; .\gradlew.bat test --no-daemon`.  
+For release APK/AAB, configure owner-controlled keystore properties outside version control and run `.\gradlew.bat bundleRelease`.

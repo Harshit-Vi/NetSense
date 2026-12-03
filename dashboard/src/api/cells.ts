@@ -1,9 +1,6 @@
 import { PublicCellStat } from "../types";
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-
-const DEMO_CELL_STATS: PublicCellStat[] = [
+export const DEMO_CELL_STATS: PublicCellStat[] = [
   {
     coarse_cell_id: "tv2nz4y",
     geohash_precision: 7,
@@ -51,24 +48,44 @@ const DEMO_CELL_STATS: PublicCellStat[] = [
   },
 ];
 
-export async function fetchPublicCellStats(): Promise<{
+export interface ApiEnvConfig {
+  supabaseUrl?: string;
+  supabaseAnonKey?: string;
+  demoMode?: string;
+}
+
+export function isExplicitDemoMode(env: ApiEnvConfig): boolean {
+  if (env.demoMode === "true") return true;
+  return !env.supabaseUrl || !env.supabaseAnonKey;
+}
+
+export async function fetchPublicCellStats(
+  env: ApiEnvConfig = {
+    supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
+    supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+    demoMode: import.meta.env.VITE_DEMO_MODE,
+  },
+  fetchFn: typeof fetch = fetch,
+): Promise<{
   data: PublicCellStat[];
   isDemoMode: boolean;
+  fetchedAt: string;
 }> {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    return { data: DEMO_CELL_STATS, isDemoMode: true };
+  const fetchedAt = new Date().toISOString();
+  if (isExplicitDemoMode(env)) {
+    return { data: DEMO_CELL_STATS, isDemoMode: true, fetchedAt };
   }
 
-  const url = `${SUPABASE_URL}/rest/v1/public_cell_stats?distinct_session_count=gte.10&order=window_end.desc&limit=100`;
-  const res = await fetch(url, {
+  const url = `${env.supabaseUrl}/rest/v1/public_cell_stats?distinct_session_count=gte.10&order=window_end.desc&limit=100`;
+  const res = await fetchFn(url, {
     headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      apikey: env.supabaseAnonKey!,
+      Authorization: `Bearer ${env.supabaseAnonKey!}`,
     },
   });
   if (!res.ok) {
-    return { data: DEMO_CELL_STATS, isDemoMode: true };
+    throw new Error(`Failed to fetch public_cell_stats (HTTP ${res.status})`);
   }
   const rows = (await res.json()) as PublicCellStat[];
-  return { data: rows, isDemoMode: false };
+  return { data: rows, isDemoMode: false, fetchedAt };
 }

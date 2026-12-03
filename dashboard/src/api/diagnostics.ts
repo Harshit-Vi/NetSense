@@ -1,9 +1,7 @@
 import { DiagnosticResult } from "../types";
+import { ApiEnvConfig, isExplicitDemoMode } from "./cells";
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-
-const DEMO_DIAGNOSTICS: DiagnosticResult[] = [
+export const DEMO_DIAGNOSTICS: DiagnosticResult[] = [
   {
     diagnostic_id: "diag_demo_001",
     coarse_cell_id: "tv2nz4y",
@@ -93,24 +91,33 @@ const DEMO_DIAGNOSTICS: DiagnosticResult[] = [
   },
 ];
 
-export async function fetchDiagnostics(): Promise<{
+export async function fetchDiagnostics(
+  env: ApiEnvConfig = {
+    supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
+    supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+    demoMode: import.meta.env.VITE_DEMO_MODE,
+  },
+  fetchFn: typeof fetch = fetch,
+): Promise<{
   data: DiagnosticResult[];
   isDemoMode: boolean;
+  fetchedAt: string;
 }> {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    return { data: DEMO_DIAGNOSTICS, isDemoMode: true };
+  const fetchedAt = new Date().toISOString();
+  if (isExplicitDemoMode(env)) {
+    return { data: DEMO_DIAGNOSTICS, isDemoMode: true, fetchedAt };
   }
 
-  const url = `${SUPABASE_URL}/rest/v1/cell_diagnostics?privacy_threshold_met=eq.true&distinct_session_count=gte.10&order=generated_at.desc&limit=100`;
-  const res = await fetch(url, {
+  const url = `${env.supabaseUrl}/rest/v1/cell_diagnostics?privacy_threshold_met=eq.true&distinct_session_count=gte.10&order=generated_at.desc&limit=100`;
+  const res = await fetchFn(url, {
     headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      apikey: env.supabaseAnonKey!,
+      Authorization: `Bearer ${env.supabaseAnonKey!}`,
     },
   });
   if (!res.ok) {
-    return { data: DEMO_DIAGNOSTICS, isDemoMode: true };
+    throw new Error(`Failed to fetch cell_diagnostics (HTTP ${res.status})`);
   }
   const rows = (await res.json()) as DiagnosticResult[];
-  return { data: rows, isDemoMode: false };
+  return { data: rows, isDemoMode: false, fetchedAt };
 }

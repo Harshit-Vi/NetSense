@@ -22,11 +22,26 @@ export interface DiagnosticSummaryRecord {
   requires_verification: boolean;
 }
 
+export interface CopilotOutput {
+  service_type: "rule_based_summary";
+  refused: boolean;
+  answer: string;
+  cited_cells: string[];
+  records: DiagnosticSummaryRecord[];
+  privacy_guardrail: string;
+}
+
 export type FetchDiagnosticsFn = (
   question: string,
 ) => Promise<DiagnosticSummaryRecord[]>;
 
 const MIN_SESSION_THRESHOLD = 10;
+const RESTRICTED_DATA_PATTERN =
+  /(raw\s*(telemetry|gps|coordinates|events|data)|telemetry_events|device_session_id|imei|imsi|android_id|individual\s+(user|device|contributor))/i;
+
+function sanitizeText(value: string): string {
+  return value.replace(/[\u0000-\u001F\u007F]/g, " ").trim();
+}
 
 async function defaultFetchDiagnostics(_question: string): Promise<DiagnosticSummaryRecord[]> {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -82,27 +97,43 @@ function selectRelevantRecords(
     if (q.includes(kw)) matchedClasses.add(cls);
   }
 
+  // Check if user named a specific geohash cell present in eligible records
+  const cellMatches = eligible.filter((r) => q.includes(r.coarse_cell_id.toLowerCase()));
+  if (cellMatches.length > 0) {
+    return cellMatches.slice(0, 5);
+  }
+
   if (matchedClasses.size === 0) {
     return eligible.slice(0, 5);
   }
   const filtered = eligible.filter((r) => matchedClasses.has(r.classification));
-  return (filtered.length > 0 ? filtered : eligible).slice(0, 5);
+  return filtered.slice(0, 5);
 }
 
 export function buildGroundedAnswer(
   question: string,
   records: DiagnosticSummaryRecord[],
-): {
-  answer: string;
-  cited_cells: string[];
-  records: DiagnosticSummaryRecord[];
-  privacy_guardrail: string;
-} {
+): CopilotOutput {
+  if (RESTRICTED_DATA_PATTERN.test(question)) {
+    return {
+      service_type: "rule_based_summary",
+      refused: true,
+      answer:
+        "Refused: NetSense Evidence Copilot only accesses threshold-gated aggregate diagnostics (distinct_session_count >= 10) and cannot access raw telemetry, GPS coordinates, or device/session identifiers.",
+      cited_cells: [],
+      records: [],
+      privacy_guardrail:
+        "Restricted-data request blocked; telemetry_events and identifiers are never accessible.",
+    };
+  }
+
   const selected = selectRelevantRecords(question, records);
   if (selected.length === 0) {
     return {
+      service_type: "rule_based_summary",
+      refused: false,
       answer:
-        "No threshold-eligible diagnostic records (distinct_session_count >= 10) matched your query. Under-threshold cells remain suppressed to protect contributor privacy.",
+        "Insufficient evidence: No threshold-eligible diagnostic records (distinct_session_count >= 10) matched your query. Under-threshold or unverified cells are not fabricated or released.",
       cited_cells: [],
       records: [],
       privacy_guardrail: "Only threshold-gated aggregate diagnostics are accessible.",
@@ -115,13 +146,22 @@ export function buildGroundedAnswer(
     const verifyTag = r.requires_verification ? "Requires field verification" : "Verified pattern";
     const topMetrics = r.supporting_evidence
       .slice(0, 2)
-      .map((e) => `${e.metric}=${e.value ?? "null"}${e.unit ? ` ${e.unit}` : ""}`)
+      .map((e) => `${sanitizeText(e.metric)}=${e.value ?? "null"}${e.unit ? ` ${sanitizeText(e.unit)}` : ""}`)
       .join(", ");
-    return `- Cell ${r.coarse_cell_id} (${r.analysis_window_start} to ${r.analysis_window_end}): ${r.classification} [${sourceTag}, strength=${r.evidence_strength}, sessions=${r.distinct_session_count}, ${verifyTag}${topMetrics ? `, evidence: ${topMetrics}` : ""}].`;
+    return `- Cell ${r.coarse_cell_id} (${r.diagnostic_id}, ${r.analysis_window_start} to ${r.analysis_window_end}): ${r.classification} [${sourceTag}, strength=${r.evidence_strength}, model_conf=${r.prediction_confidence}, sessions=${r.distinct_session_count}, ${verifyTag}${topMetrics ? `, evidence: ${topMetrics}` : ""}].`;
   });
 
+  const hasCongestionLike = selected.some(
+    (r) => r.classification === "congestion_like_degradation",
+  );
+  const cautionNote = hasCongestionLike
+    ? "\nNote: Handset observations alone cannot confirm tower utilization; congestion_like_degradation indicates performance deterioration with adequate signal and has alternative causes (backhaul limits, interference)."
+    : "";
+
   return {
-    answer: `Summary based on ${selected.length} threshold-eligible diagnostic record(s):\n${lines.join("\n")}`,
+    service_type: "rule_based_summary",
+    refused: false,
+    answer: `Rule-based summary over ${selected.length} threshold-eligible diagnostic record(s):\n${lines.join("\n")}${cautionNote}`,
     cited_cells: selected.map((r) => r.coarse_cell_id),
     records: selected,
     privacy_guardrail:
@@ -144,13 +184,14 @@ export async function handleCopilotRequest(
     return Response.json({ error: "Malformed JSON payload" }, { status: 400 });
   }
 
-  const question =
+  const rawQuestion =
     typeof body === "object" &&
     body !== null &&
     typeof (body as Record<string, unknown>).question === "string"
-      ? ((body as Record<string, unknown>).question as string).trim()
+      ? ((body as Record<string, unknown>).question as string)
       : "";
 
+  const question = sanitizeText(rawQuestion);
   if (!question || question.length > 500) {
     return Response.json(
       { error: "'question' must be a non-empty string (max 500 chars)" },
@@ -158,7 +199,9 @@ export async function handleCopilotRequest(
     );
   }
 
-  const records = await fetchDiagnostics(question);
+  const records = RESTRICTED_DATA_PATTERN.test(question)
+    ? []
+    : await fetchDiagnostics(question);
   const grounded = buildGroundedAnswer(question, records);
   return Response.json(grounded, { status: 200 });
 }

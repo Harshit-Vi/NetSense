@@ -1,6 +1,7 @@
 package com.netsense.rci.battery
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
@@ -10,7 +11,8 @@ import com.netsense.rci.telemetry.BatchUploader
 import java.util.concurrent.TimeUnit
 
 /**
- * Schedules constraint-aware periodic WorkManager uploads (minimum 15-minute interval).
+ * Schedules constraint-aware periodic WorkManager uploads (minimum 15-minute interval)
+ * with exponential backoff on transient failures.
  */
 object SamplingScheduler {
     private const val UPLOAD_WORK_NAME = "netsense_batch_upload"
@@ -23,6 +25,7 @@ object SamplingScheduler {
 
         val request = PeriodicWorkRequestBuilder<BatchUploader>(15, TimeUnit.MINUTES)
             .setConstraints(constraints)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
 
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(

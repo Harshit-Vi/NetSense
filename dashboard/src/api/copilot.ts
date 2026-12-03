@@ -1,25 +1,30 @@
 import { CopilotResponse, DiagnosticResult } from "../types";
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+import { ApiEnvConfig, isExplicitDemoMode } from "./cells";
 
 export async function askEvidenceCopilot(
   question: string,
   localDiagnostics: DiagnosticResult[],
+  env: ApiEnvConfig = {
+    supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
+    supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+    demoMode: import.meta.env.VITE_DEMO_MODE,
+  },
+  fetchFn: typeof fetch = fetch,
 ): Promise<CopilotResponse> {
-  if (SUPABASE_URL && SUPABASE_ANON_KEY) {
-    const res = await fetch(`${SUPABASE_URL}/functions/v1/evidence-copilot`, {
+  if (!isExplicitDemoMode(env)) {
+    const res = await fetchFn(`${env.supabaseUrl}/functions/v1/evidence-copilot`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        apikey: env.supabaseAnonKey!,
+        Authorization: `Bearer ${env.supabaseAnonKey!}`,
       },
       body: JSON.stringify({ question }),
     });
-    if (res.ok) {
-      return (await res.json()) as CopilotResponse;
+    if (!res.ok) {
+      throw new Error(`Evidence Copilot request failed (HTTP ${res.status})`);
     }
+    return (await res.json()) as CopilotResponse;
   }
 
   const eligible = localDiagnostics.filter(
@@ -47,6 +52,6 @@ export async function askEvidenceCopilot(
     cited_cells: selected.map((d) => d.coarse_cell_id),
     records: selected,
     privacy_guardrail:
-      "Local preview over threshold-eligible diagnostics only (distinct_session_count >= 10).",
+      "Explicit demo mode: rule-based summary over local demo fixtures (distinct_session_count >= 10).",
   };
 }

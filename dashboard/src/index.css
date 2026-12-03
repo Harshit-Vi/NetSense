@@ -53,6 +53,40 @@ body {
   color: #166534;
 }
 
+.mode-pill.error {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.status-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  font-size: 0.9rem;
+}
+
+.status-banner.error {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.status-banner button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #991b1b;
+  background: #ffffff;
+  color: #991b1b;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .filter-bar {
   display: flex;
   gap: 16px;
