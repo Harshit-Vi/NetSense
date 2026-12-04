@@ -1,5 +1,6 @@
 package com.netsense.rci.telemetry
 
+import com.netsense.rci.battery.ConsentKeyValueStore
 import com.netsense.rci.battery.ConsentStore
 import com.netsense.rci.storage.TelemetryQueueSink
 import kotlinx.serialization.json.Json
@@ -47,14 +48,27 @@ class UploadCoordinator(
     private val consentStore: ConsentStore,
     private val random: Random = Random.Default,
     private val maxAttempts: Int = 5,
+    private val backoffStore: ConsentKeyValueStore? = null,
+    private val nowMsClock: () -> Long = { System.currentTimeMillis() },
 ) {
     suspend fun uploadPendingBatch(endpoint: String, anonKey: String): UploadResult {
         if (!consentStore.load().monitoringConsented) {
             queue.clearAllUserRequested()
+            backoffStore?.putLongSync(KEY_NEXT_ATTEMPT_AT_MS, 0L)
             return UploadResult(UploadOutcome.SKIPPED_UNCONSENTED, message = "Consent not granted")
         }
         if (consentStore.isPaused()) {
             return UploadResult(UploadOutcome.SKIPPED_PAUSED, message = "Collection paused")
+        }
+        val nowMs = nowMsClock()
+        val nextAttemptAtMs = backoffStore?.getLong(KEY_NEXT_ATTEMPT_AT_MS, 0L) ?: 0L
+        if (nextAttemptAtMs > nowMs) {
+            val remainingSec = ((nextAttemptAtMs - nowMs + 999L) / 1000L).coerceAtLeast(1L)
+            return UploadResult(
+                outcome = UploadOutcome.TRANSIENT_RETRY,
+                backoffDelaySeconds = remainingSec,
+                message = "Upload deferred until nextAttemptAtMs",
+            )
         }
         if (endpoint.isBlank() || anonKey.isBlank()) {
             return UploadResult(
@@ -82,6 +96,7 @@ class UploadCoordinator(
                 val allIds = batch.map { it.eventId }
                 // Both accepted/duplicate events and permanently rejected events are removed from queue.
                 queue.ackUploaded(allIds)
+                backoffStore?.putLongSync(KEY_NEXT_ATTEMPT_AT_MS, 0L)
                 UploadResult(
                     outcome = UploadOutcome.SUCCESS,
                     acknowledgedCount = allIds.size - rejectedIndices.size,
@@ -109,9 +124,11 @@ class UploadCoordinator(
                 queue.recordAttemptAndDropExhausted(ids, maxAttempts = maxAttempts)
                 val baseDelay = response.retryAfterSeconds ?: computeBackoffSeconds(maxAttemptInBatch)
                 val jitter = random.nextLong(1L, 6L)
+                val delaySeconds = baseDelay + jitter
+                backoffStore?.putLongSync(KEY_NEXT_ATTEMPT_AT_MS, nowMs + delaySeconds * 1000L)
                 UploadResult(
                     outcome = UploadOutcome.TRANSIENT_RETRY,
-                    backoffDelaySeconds = baseDelay + jitter,
+                    backoffDelaySeconds = delaySeconds,
                     message = "Transient failure (HTTP ${response.statusCode})",
                 )
             }
@@ -124,6 +141,8 @@ class UploadCoordinator(
     }
 
     companion object {
+        const val KEY_NEXT_ATTEMPT_AT_MS = "next_upload_attempt_at_ms"
+
         fun parseRejectedIndices(responseBody: String): Set<Int> {
             if (responseBody.isBlank()) return emptySet()
             return try {

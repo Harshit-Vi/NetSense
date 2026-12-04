@@ -16,9 +16,14 @@ from pathlib import Path
 from rci.config.loader import load_thresholds
 from rci.evidence.pipeline import run_diagnostic_pipeline
 from rci.features.engineering import extract_cell_features
-from rci.preprocessing.aggregation import CellGroup, rollup_cells_for_privacy
+from rci.preprocessing.aggregation import (
+    CellGroup,
+    allowed_rollup_precisions,
+    rollup_cells_for_privacy,
+)
 from rci.preprocessing.cleaning import deduplicate_events, filter_cellular_events
 from rci.preprocessing.validation import validate_events
+from rci.reporting.observability import emit_count_metric
 from rci.spatial.neighbors import decode_geohash_bounds
 
 
@@ -170,29 +175,58 @@ class SupabaseRestClient:
         )
         return len(rows)
 
+    def publish_atomic(
+        self,
+        stats_rows: list[dict],
+        diagnostic_rows: list[dict],
+        method: str,
+        model_version: str,
+        input_events: int,
+    ) -> tuple[int, int]:
+        """Publish stats, diagnostics, and analytics_runs status in a single DB transaction."""
+        res = self._request(
+            "POST",
+            "/rest/v1/rpc/publish_analytics_run",
+            payload={
+                "p_stats": stats_rows,
+                "p_diagnostics": diagnostic_rows,
+                "p_method": method,
+                "p_model_version": model_version,
+                "p_input_events": input_events,
+            },
+        )
+        if isinstance(res, dict):
+            return int(res.get("published_stats", len(stats_rows))), int(
+                res.get("published_diagnostics", len(diagnostic_rows))
+            )
+        return len(stats_rows), len(diagnostic_rows)
+
+    def record_analytics_run(self, row: dict) -> None:
+        self._request("POST", "/rest/v1/analytics_runs", payload=row)
+
     def retract_stale_slices(
         self,
         window_start_min: str,
         active_diag_ids: set[str],
         active_stat_keys: set[tuple[str, str, str, str]],
+        method: str = "rules",
+        max_retract_fraction: float = 0.5,
+        dry_run: bool = False,
     ) -> int:
-        """Delete published slices in the recomputed window that no longer meet k."""
-        retracted = 0
+        """Delete stale published slices in the recomputed window."""
         diag_q = urllib.parse.urlencode(
             [
                 ("select", "diagnostic_id"),
                 ("analysis_window_start", f"gte.{window_start_min}"),
+                ("classification_method", f"eq.{method}"),
             ]
         )
         existing_diags = list(self._request("GET", f"/rest/v1/cell_diagnostics?{diag_q}"))  # type: ignore[arg-type]
-        for row in existing_diags:
-            did = str(row["diagnostic_id"])
-            if did not in active_diag_ids:
-                self._request(
-                    "DELETE",
-                    f"/rest/v1/cell_diagnostics?diagnostic_id=eq.{urllib.parse.quote(did)}",
-                )
-                retracted += 1
+        stale_diag_ids = [
+            str(row["diagnostic_id"])
+            for row in existing_diags
+            if str(row["diagnostic_id"]) not in active_diag_ids
+        ]
 
         stat_q = urllib.parse.urlencode(
             [
@@ -201,16 +235,42 @@ class SupabaseRestClient:
             ]
         )
         existing_stats = list(self._request("GET", f"/rest/v1/public_cell_stats?{stat_q}"))  # type: ignore[arg-type]
-        for row in existing_stats:
-            key = (
+        stale_stat_ids = [
+            int(row["id"])
+            for row in existing_stats
+            if (
                 str(row["coarse_cell_id"]),
                 str(row["window_start"]),
                 str(row["window_end"]),
                 str(row["network_type"]),
             )
-            if key not in active_stat_keys:
-                self._request("DELETE", f"/rest/v1/public_cell_stats?id=eq.{int(row['id'])}")
-                retracted += 1
+            not in active_stat_keys
+        ]
+
+        if existing_diags and (len(stale_diag_ids) / len(existing_diags)) > max_retract_fraction:
+            raise RuntimeError(
+                f"Aborting retraction: diag fraction {len(stale_diag_ids)}/"
+                f"{len(existing_diags)} exceeds {max_retract_fraction}"
+            )
+        if existing_stats and (len(stale_stat_ids) / len(existing_stats)) > max_retract_fraction:
+            raise RuntimeError(
+                f"Aborting retraction: stats fraction {len(stale_stat_ids)}/"
+                f"{len(existing_stats)} exceeds {max_retract_fraction}"
+            )
+
+        if dry_run:
+            return len(stale_diag_ids) + len(stale_stat_ids)
+
+        retracted = 0
+        for did in stale_diag_ids:
+            self._request(
+                "DELETE",
+                f"/rest/v1/cell_diagnostics?diagnostic_id=eq.{urllib.parse.quote(did)}",
+            )
+            retracted += 1
+        for sid in stale_stat_ids:
+            self._request("DELETE", f"/rest/v1/public_cell_stats?id=eq.{sid}")
+            retracted += 1
         return retracted
 
 
@@ -219,20 +279,25 @@ def sync_diagnostics(
     client: SupabaseRestClient | None = None,
     dry_run: bool = False,
     retract_from_iso: str | None = None,
+    method: str = "rules",
+    no_retract: bool = False,
+    model_bundle: dict | None = None,
 ) -> dict:
-    """Compute and idempotently publish threshold-eligible stats and diagnostics."""
+    """Compute and atomically publish threshold-eligible stats and diagnostics."""
     thresholds = load_thresholds()
     privacy_cfg = thresholds["privacy"]
     features_cfg = thresholds["features"]
+    effective_method = "ml_model" if method in ("ml", "ml_model") else "rules"
 
     valid_events, rejected = validate_events(events)
     deduped = deduplicate_events(valid_events)
+    duplicate_count = len(valid_events) - len(deduped)
     cellular = filter_cellular_events(deduped)
     groups = rollup_cells_for_privacy(
         cellular,
         min_sessions=int(privacy_cfg["min_distinct_sessions"]),
         min_observations=int(privacy_cfg["min_observations"]),
-        precisions=tuple(int(p) for p in privacy_cfg["geohash_rollup_precisions"]),
+        precisions=allowed_rollup_precisions(privacy_cfg),
         window_minutes=int(privacy_cfg.get("window_minutes", 60)),
         max_obs_per_session=int(privacy_cfg.get("max_observations_per_session_per_window", 4)),
     )
@@ -248,32 +313,160 @@ def sync_diagnostics(
         for g in groups
         if g.privacy_threshold_met
     ]
-    diagnostic_rows = run_diagnostic_pipeline(valid_events)
+    if effective_method == "ml_model":
+        if model_bundle is None:
+            raise ValueError("method='ml_model' requires a verified model_bundle")
+        from rci.classification.predict import run_ml_diagnostic_pipeline
+
+        diagnostic_rows = run_ml_diagnostic_pipeline(
+            valid_events,
+            model=model_bundle["model"],
+            label_encoder=model_bundle["label_encoder"],
+            model_version=str(model_bundle.get("model_version", "root-cause-xgb-v1")),
+        )
+    else:
+        diagnostic_rows = run_diagnostic_pipeline(valid_events)
+
+    min_retract_events = int(privacy_cfg.get("min_events_for_retraction", 15))
+    max_retract_fraction = float(privacy_cfg.get("max_retract_fraction", 0.5))
+    active_diag_ids = {r["diagnostic_id"] for r in diagnostic_rows}
+    active_stat_keys = {
+        (r["coarse_cell_id"], r["window_start"], r["window_end"], r["network_type"])
+        for r in public_stats_rows
+    }
+
+    if retract_from_iso is not None and not no_retract and not dry_run and client is not None:
+        if len(valid_events) < min_retract_events:
+            emit_count_metric(
+                "analytics_retraction_aborted",
+                {
+                    "status": "aborted",
+                    "method": method,
+                    "input_events": len(events),
+                    "error_type": "min_events_for_retraction",
+                },
+            )
+            raise RuntimeError(
+                f"Aborting retraction: {len(valid_events)} valid events < "
+                f"min_events_for_retraction ({min_retract_events})"
+            )
 
     persisted_stats = 0
     persisted_diags = 0
     retracted_count = 0
+    would_retract_count = 0
+
+    if dry_run and retract_from_iso is not None and not no_retract and client is not None:
+        if len(valid_events) >= min_retract_events:
+            try:
+                would_retract_count = client.retract_stale_slices(
+                    retract_from_iso,
+                    active_diag_ids,
+                    active_stat_keys,
+                    method=method,
+                    max_retract_fraction=max_retract_fraction,
+                    dry_run=True,
+                )
+            except TypeError:
+                would_retract_count = 0
+
     if not dry_run and client is not None:
-        persisted_stats = client.upsert_public_cell_stats(public_stats_rows)
-        persisted_diags = client.upsert_diagnostics(diagnostic_rows)
-        if retract_from_iso is not None:
-            active_diag_ids = {r["diagnostic_id"] for r in diagnostic_rows}
-            active_stat_keys = {
-                (r["coarse_cell_id"], r["window_start"], r["window_end"], r["network_type"])
-                for r in public_stats_rows
-            }
-            retracted_count = client.retract_stale_slices(
-                retract_from_iso, active_diag_ids, active_stat_keys
+        model_version = (
+            str(diagnostic_rows[0].get("model_version") or method)
+            if diagnostic_rows
+            else method
+        )
+        try:
+            if hasattr(client, "publish_atomic"):
+                persisted_stats, persisted_diags = client.publish_atomic(
+                    public_stats_rows,
+                    diagnostic_rows,
+                    method=method,
+                    model_version=model_version,
+                    input_events=len(events),
+                )
+            else:
+                persisted_stats = client.upsert_public_cell_stats(public_stats_rows)
+                persisted_diags = client.upsert_diagnostics(diagnostic_rows)
+                if hasattr(client, "record_analytics_run"):
+                    client.record_analytics_run(
+                        {
+                            "status": "succeeded",
+                            "method": method,
+                            "model_version": model_version,
+                            "input_events": len(events),
+                            "published_stats": persisted_stats,
+                            "published_diagnostics": persisted_diags,
+                            "retracted_slices": 0,
+                        }
+                    )
+            if retract_from_iso is not None and not no_retract:
+                try:
+                    retracted_count = client.retract_stale_slices(
+                        retract_from_iso,
+                        active_diag_ids,
+                        active_stat_keys,
+                        method=method,
+                        max_retract_fraction=max_retract_fraction,
+                    )
+                except TypeError:
+                    retracted_count = client.retract_stale_slices(
+                        retract_from_iso,
+                        active_diag_ids,
+                        active_stat_keys,
+                    )
+        except Exception as exc:
+            if hasattr(client, "record_analytics_run"):
+                try:
+                    client.record_analytics_run(
+                        {
+                            "status": "failed",
+                            "method": method,
+                            "model_version": model_version,
+                            "input_events": len(events),
+                            "published_stats": 0,
+                            "published_diagnostics": 0,
+                            "retracted_slices": 0,
+                            "error_type": type(exc).__name__,
+                        }
+                    )
+                except Exception:
+                    pass
+            emit_count_metric(
+                "analytics_sync_failed",
+                {
+                    "status": "failed",
+                    "method": method,
+                    "input_events": len(events),
+                    "error_type": type(exc).__name__,
+                },
             )
+            raise
+
+    emit_count_metric(
+        "analytics_sync_complete",
+        {
+            "status": "dry_run" if dry_run else "succeeded",
+            "method": method,
+            "input_events": len(events),
+            "rejected_events": len(rejected),
+            "duplicate_events": duplicate_count,
+            "public_cell_stats_count": len(public_stats_rows),
+            "diagnostics_count": len(diagnostic_rows),
+            "retracted_count": retracted_count,
+        },
+    )
 
     return {
         "input_events": len(events),
         "rejected_events": len(rejected),
+        "duplicate_events": duplicate_count,
         "public_cell_stats_count": len(public_stats_rows),
         "diagnostics_count": len(diagnostic_rows),
         "persisted_stats": persisted_stats,
         "persisted_diagnostics": persisted_diags,
         "retracted_count": retracted_count,
+        "would_retract_count": would_retract_count,
         "public_cell_stats": public_stats_rows,
         "diagnostics": diagnostic_rows,
     }
@@ -291,16 +484,20 @@ def main() -> None:
         default="rules",
         help="Classification method (defaults to deterministic rules).",
     )
+    parser.add_argument(
+        "--no-retract", action="store_true", help="Disable retraction of stale slices."
+    )
     parser.add_argument("--model-path", type=Path, default=None, help="Path to .joblib model.")
     parser.add_argument("--model-sha256", type=str, default=None, help="Expected SHA-256 hex.")
     args = parser.parse_args()
 
+    model_bundle: dict | None = None
     if args.method == "ml":
         if not args.model_path or not args.model_sha256:
             raise SystemExit("--method ml requires --model-path and --model-sha256")
         from rci.classification.predict import load_verified_model
 
-        load_verified_model(args.model_path, args.model_sha256)
+        model_bundle = load_verified_model(args.model_path, args.model_sha256)
 
     env_file = load_env_file(Path.cwd() / ".env")
     url = os.environ.get("SUPABASE_URL") or env_file.get("SUPABASE_URL")
@@ -317,7 +514,13 @@ def main() -> None:
     try:
         events = client.fetch_telemetry_events(since_iso=since_iso)
         summary = sync_diagnostics(
-            events, client=client, dry_run=args.dry_run, retract_from_iso=since_iso
+            events,
+            client=client,
+            dry_run=args.dry_run,
+            retract_from_iso=since_iso,
+            method="ml_model" if args.method == "ml" else "rules",
+            no_retract=args.no_retract,
+            model_bundle=model_bundle,
         )
     except Exception as exc:
         raise SystemExit(f"Analytics sync failed: {type(exc).__name__}") from exc

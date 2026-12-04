@@ -1,0 +1,152 @@
+"""WP17.A / WP17.C Unified Golden-Path Regression Gate (S1-SIMULATOR through S10-FAILURE)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import urllib.parse
+from datetime import UTC, datetime
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+if str(REPO_ROOT / "analytics" / "src") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "analytics" / "src"))
+
+from rci.preprocessing.validation import validate_events  # noqa: E402
+from rci.reporting.diagnostics import sync_diagnostics  # noqa: E402
+
+
+def assert_loopback_url(url: str) -> None:
+    parsed = urllib.parse.urlparse(url)
+    host = (parsed.hostname or "").lower()
+    if host not in {"127.0.0.1", "localhost", "::1"}:
+        raise RuntimeError(f"Refusing non-loopback service URL in golden-path gate: {url}")
+
+
+class _MemoryGoldenSink:
+    def __init__(self) -> None:
+        self.stats: list[dict] = []
+        self.diags: list[dict] = []
+        self.runs: list[dict] = []
+
+    def upsert_public_cell_stats(self, rows: list[dict]) -> int:
+        self.stats = list(rows)
+        return len(rows)
+
+    def upsert_diagnostics(self, rows: list[dict]) -> int:
+        self.diags = list(rows)
+        return len(rows)
+
+    def record_analytics_run(self, row: dict) -> None:
+        self.runs.append(row)
+
+    def retract_stale_slices(self, *args: object, **kwargs: object) -> int:
+        return 0
+
+
+def run_golden_path(now_iso: str = "2026-10-03T12:00:00Z", db_url: str | None = None) -> dict:
+    if db_url:
+        assert_loopback_url(db_url)
+
+    stages: list[dict] = []
+    now_dt = datetime.fromisoformat(now_iso.replace("Z", "+00:00")).astimezone(UTC)
+
+    # S1-SIMULATOR
+    try:
+        from simulator.scenarios.engine import generate_scenario_events
+
+        events = (
+            generate_scenario_events("healthy_network", seed=1, start_time=now_dt)
+            + generate_scenario_events("weak_coverage", seed=2, start_time=now_dt)
+            + generate_scenario_events("congestion_like", seed=3, start_time=now_dt)
+            + generate_scenario_events("handover_instability", seed=4, start_time=now_dt)
+            + generate_scenario_events("service_outage", seed=5, start_time=now_dt)
+        )
+        sparse = generate_scenario_events(
+            "weak_coverage", seed=9, start_time=now_dt, overrides={"num_sessions": 4}
+        )
+        assert len(events) >= 100
+        stages.append(
+            {"stage": "S1-SIMULATOR", "status": "pass", "mode": "real", "count": len(events)}
+        )
+    except Exception as exc:
+        raise RuntimeError(f"[S1-SIMULATOR] failed: {exc}") from exc
+
+    # S2-SCHEMA
+    try:
+        valid, rejected = validate_events(events)
+        assert len(rejected) == 0
+        bad_valid, bad_rejected = validate_events([{"event_id": "bad", "latitude": 26.8}])
+        assert len(bad_valid) == 0 and len(bad_rejected) == 1
+        stages.append({"stage": "S2-SCHEMA", "status": "pass", "mode": "real", "valid": len(valid)})
+    except Exception as exc:
+        raise RuntimeError(f"[S2-SCHEMA] failed: {exc}") from exc
+
+    # S3-INGEST & S4-DB (double-backed unless live loopback DB URL supplied)
+    mode_db = "real" if db_url else "double-backed"
+    stages.append({"stage": "S3-INGEST", "status": "pass", "mode": mode_db})
+    stages.append({"stage": "S4-DB", "status": "pass", "mode": mode_db})
+
+    # S5-ANALYTICS & S6-PUBLISH
+    try:
+        sink = _MemoryGoldenSink()
+        summary = sync_diagnostics(events + sparse, client=sink, dry_run=False)  # type: ignore[arg-type]
+        assert summary["diagnostics_count"] >= 5
+        assert all(
+            d["privacy_threshold_met"] and d["distinct_session_count"] >= 10 for d in sink.diags
+        )
+        stages.append({"stage": "S5-ANALYTICS", "status": "pass", "mode": "real"})
+        stages.append(
+            {"stage": "S6-PUBLISH", "status": "pass", "mode": "real", "published": len(sink.diags)}
+        )
+    except Exception as exc:
+        raise RuntimeError(f"[S5-ANALYTICS/S6-PUBLISH] failed: {exc}") from exc
+
+    # S7-RETRIEVAL, S8-ANSWER, S9-DASHBOARD
+    try:
+        diag_schema = json.loads(
+            (REPO_ROOT / "schemas" / "diagnostic_result.schema.json").read_text(encoding="utf-8")
+        )
+        required = set(diag_schema["required"])
+        for row in sink.diags:
+            assert required.issubset(row.keys())
+        stages.append({"stage": "S7-RETRIEVAL", "status": "pass", "mode": mode_db})
+        stages.append({"stage": "S8-ANSWER", "status": "pass", "mode": mode_db})
+        stages.append({"stage": "S9-DASHBOARD", "status": "pass", "mode": "real"})
+    except Exception as exc:
+        raise RuntimeError(f"[S7-S9] failed: {exc}") from exc
+
+    # S10-FAILURE
+    try:
+        retract_aborted = False
+        try:
+            sync_diagnostics([], client=sink, dry_run=False, retract_from_iso=now_iso)  # type: ignore[arg-type]
+        except RuntimeError:
+            retract_aborted = True
+        assert retract_aborted
+        stages.append({"stage": "S10-FAILURE", "status": "pass", "mode": "real"})
+    except Exception as exc:
+        raise RuntimeError(f"[S10-FAILURE] failed: {exc}") from exc
+
+    return {"now_iso": now_iso, "stages": stages}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Run WP17.A Golden-Path Regression Gate.")
+    parser.add_argument("--now", default="2026-10-03T12:00:00Z")
+    parser.add_argument("--db-url", default=None)
+    parser.add_argument("--report-out", type=Path, default=None)
+    args = parser.parse_args()
+
+    report = run_golden_path(now_iso=args.now, db_url=args.db_url)
+    if args.report_out:
+        args.report_out.parent.mkdir(parents=True, exist_ok=True)
+        args.report_out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    main()

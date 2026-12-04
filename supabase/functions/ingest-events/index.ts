@@ -18,6 +18,14 @@ function checkRateLimit(): boolean {
   return requestsInWindow <= RATE_LIMIT_PER_WINDOW;
 }
 
+// Vetted count-only observability helper (counts and HTTP status only; no client headers or payloads).
+function logMetric(
+  event: string,
+  counts: { accepted?: number; rejected?: number; duplicates?: number; status: number },
+): void {
+  console.info(JSON.stringify({ event, ...counts }));
+}
+
 export type PersistEventsFn = (
   events: Record<string, unknown>[],
 ) => Promise<{ insertedCount: number; error?: "config_missing" | "db_transient_error" }>;
@@ -137,6 +145,7 @@ export async function handleIngestRequest(
       return Response.json({ error: "Server configuration missing" }, { status: 500 });
     }
     if (persisted.error) {
+      logMetric("ingest_db_unavailable", { status: 503 });
       return Response.json(
         { error: "Database temporarily unavailable" },
         { status: 503, headers: { "Retry-After": "30" } },
@@ -145,6 +154,13 @@ export async function handleIngestRequest(
     insertedCount = persisted.insertedCount;
     dbDuplicateCount = validEvents.length - insertedCount;
   }
+
+  logMetric("ingest_batch", {
+    accepted: insertedCount,
+    rejected: rejected.length,
+    duplicates: duplicateCount + dbDuplicateCount,
+    status: 200,
+  });
 
   return Response.json(
     {

@@ -1,8 +1,14 @@
 package com.netsense.rci.telemetry
 
 import android.content.Context
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.netsense.rci.BuildConfig
 import com.netsense.rci.battery.ConsentStore
 import com.netsense.rci.battery.SharedPreferencesConsentStorage
@@ -11,6 +17,7 @@ import com.netsense.rci.storage.QueueManager
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.TimeUnit
 
 /**
  * WorkManager worker delegating upload semantics to UploadCoordinator.
@@ -22,7 +29,8 @@ class BatchUploader(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        val consentStore = ConsentStore(SharedPreferencesConsentStorage(applicationContext))
+        val storage = SharedPreferencesConsentStorage(applicationContext)
+        val consentStore = ConsentStore(storage)
         val dao = AppOfflineDatabase.getInstance(applicationContext).telemetryDao()
         val queue = QueueManager(dao)
 
@@ -35,6 +43,7 @@ class BatchUploader(
             ingestApi = HttpUrlConnectionIngestApi(),
             queue = queue,
             consentStore = consentStore,
+            backoffStore = storage,
         )
         val result = coordinator.uploadPendingBatch(endpoint, anonKey)
         return when (result.outcome) {
@@ -43,8 +52,33 @@ class BatchUploader(
             UploadOutcome.SKIPPED_PAUSED -> Result.success()
             UploadOutcome.NOT_CONFIGURED,
             UploadOutcome.CONFIG_ERROR -> Result.failure()
-            UploadOutcome.TRANSIENT_RETRY -> Result.retry()
+            UploadOutcome.TRANSIENT_RETRY -> {
+                scheduleDelayedRetry(endpoint, anonKey, result.backoffDelaySeconds)
+                Result.success()
+            }
         }
+    }
+
+    private fun scheduleDelayedRetry(endpoint: String, anonKey: String, delaySeconds: Long) {
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .setRequiresBatteryNotLow(true)
+            .build()
+        val request = OneTimeWorkRequestBuilder<BatchUploader>()
+            .setConstraints(constraints)
+            .setInitialDelay(delaySeconds.coerceAtLeast(1L), TimeUnit.SECONDS)
+            .setInputData(
+                workDataOf(
+                    KEY_INGEST_URL to endpoint,
+                    KEY_SUPABASE_ANON_KEY to anonKey,
+                )
+            )
+            .build()
+        WorkManager.getInstance(applicationContext).enqueueUniqueWork(
+            DELAYED_RETRY_WORK_NAME,
+            ExistingWorkPolicy.REPLACE,
+            request,
+        )
     }
 
     private class HttpUrlConnectionIngestApi : IngestApi {
@@ -78,5 +112,6 @@ class BatchUploader(
     companion object {
         const val KEY_INGEST_URL = "ingest_url"
         const val KEY_SUPABASE_ANON_KEY = "supabase_anon_key"
+        private const val DELAYED_RETRY_WORK_NAME = "netsense_delayed_retry_upload"
     }
 }

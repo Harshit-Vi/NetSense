@@ -16,6 +16,9 @@ interface TelemetryDao {
     @Query("SELECT COUNT(*) FROM queued_telemetry")
     suspend fun count(): Int
 
+    @Query("SELECT MIN(createdAtEpochMs) FROM queued_telemetry")
+    suspend fun oldestCreatedAt(): Long?
+
     @Query(
         "DELETE FROM queued_telemetry WHERE eventId IN " +
             "(SELECT eventId FROM queued_telemetry ORDER BY createdAtEpochMs ASC LIMIT :excess)"

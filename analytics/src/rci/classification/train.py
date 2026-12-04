@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import sys
@@ -10,6 +11,7 @@ from pathlib import Path
 
 import joblib
 import numpy as np
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.preprocessing import LabelEncoder
 from xgboost import XGBClassifier
 
@@ -101,8 +103,9 @@ def train_classifier(
     save_model_dir: Path | None = None,
     save_metadata_dir: Path | None = None,
     evaluation_summary: dict | None = None,
-) -> tuple[XGBClassifier, LabelEncoder, dict]:
-    """Train an XGBoost root-cause classifier and optionally persist model + metadata."""
+    calibrate: bool = False,
+) -> tuple[object, LabelEncoder, dict]:
+    """Train (and optionally sigmoid-calibrate) an XGBoost classifier."""
     feature_dicts = [s["features"] for s in samples]
     labels = [s["label"] for s in samples]
 
@@ -110,7 +113,7 @@ def train_classifier(
     encoder = LabelEncoder()
     y = encoder.fit_transform(labels)
 
-    model = XGBClassifier(
+    base_model = XGBClassifier(
         n_estimators=80,
         max_depth=4,
         learning_rate=0.1,
@@ -119,11 +122,27 @@ def train_classifier(
         random_state=random_state,
         eval_metric="mlogloss",
     )
-    model.fit(X, y)
+
+    calibration_method = "none"
+    model: object
+    if calibrate and len(samples) >= 15:
+        min_class_count = int(np.min(np.bincount(y)))
+        cv_folds = min(3, min_class_count)
+        if cv_folds >= 2:
+            model = CalibratedClassifierCV(base_model, method="sigmoid", cv=cv_folds)
+            model.fit(X, y)
+            calibration_method = "sigmoid"
+        else:
+            base_model.fit(X, y)
+            model = base_model
+    else:
+        base_model.fit(X, y)
+        model = base_model
 
     metadata = {
         "model_version": model_version,
         "algorithm": "XGBClassifier",
+        "calibration_method": calibration_method,
         "random_state": random_state,
         "feature_columns": list(FEATURE_COLUMNS),
         "classes": encoder.classes_.tolist(),
@@ -145,6 +164,7 @@ def train_classifier(
                 "label_encoder": encoder,
                 "feature_columns": list(FEATURE_COLUMNS),
                 "model_version": model_version,
+                "calibration_method": calibration_method,
             },
             model_path,
         )
@@ -157,3 +177,27 @@ def train_classifier(
         )
 
     return model, encoder, metadata
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Train calibrated synthetic RCI classifier.")
+    parser.add_argument("--samples-per-scenario", type=int, default=24)
+    parser.add_argument("--model-version", type=str, default="root-cause-xgb-v1")
+    parser.add_argument("--model-dir", type=Path, default=Path("analytics/models"))
+    parser.add_argument("--metadata-dir", type=Path, default=Path("analytics/models"))
+    parser.add_argument("--no-calibrate", action="store_true")
+    args = parser.parse_args()
+
+    samples = build_synthetic_training_dataset(samples_per_scenario=args.samples_per_scenario)
+    _, _, metadata = train_classifier(
+        samples,
+        model_version=args.model_version,
+        save_model_dir=args.model_dir,
+        save_metadata_dir=args.metadata_dir,
+        calibrate=not args.no_calibrate,
+    )
+    print(json.dumps(metadata, indent=2))
+
+
+if __name__ == "__main__":
+    main()

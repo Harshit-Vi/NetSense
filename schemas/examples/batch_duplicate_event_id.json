@@ -1,0 +1,20 @@
+{
+  "events": [
+    {
+      "event_id": "44444444-4444-4444-8444-444444444401",
+      "event_time_bucket": "2026-10-03T10:00:00Z",
+      "coarse_cell_id": "tv2nz4y",
+      "event_type": "signal_sample",
+      "network_type": "4g",
+      "device_session_id": "sess_dup_test_01"
+    },
+    {
+      "event_id": "44444444-4444-4444-8444-444444444401",
+      "event_time_bucket": "2026-10-03T10:00:00Z",
+      "coarse_cell_id": "tv2nz4y",
+      "event_type": "signal_sample",
+      "network_type": "4g",
+      "device_session_id": "sess_dup_test_01"
+    }
+  ]
+}

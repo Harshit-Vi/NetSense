@@ -1,6 +1,7 @@
 package com.netsense.rci
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.widget.Button
@@ -17,6 +18,7 @@ import com.netsense.rci.battery.SharedPreferencesConsentStorage
 import com.netsense.rci.privacy.SessionRotator
 import com.netsense.rci.storage.AppOfflineDatabase
 import com.netsense.rci.storage.QueueManager
+import com.netsense.rci.telemetry.CollectionService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var consentStore: ConsentStore
     private lateinit var sessionRotator: SessionRotator
     private lateinit var statusView: TextView
+    private var isCollecting = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,12 +102,28 @@ class MainActivity : AppCompatActivity() {
                 consentStore.setPaused(nextPaused)
                 if (nextPaused) {
                     SamplingScheduler.cancelUploads(this@MainActivity)
+                    stopCollectionService()
                 } else if (consentStore.load().monitoringConsented) {
                     SamplingScheduler.schedulePeriodicUploads(this@MainActivity)
                 }
                 text = if (nextPaused) "Resume Collection" else "Pause Collection"
                 val cfg = consentStore.load()
                 statusView.text = formatStatus(cfg.monitoringConsented, nextPaused, hasPreciseLocation())
+            }
+        }
+
+        val collectionButton = Button(this).apply {
+            text = if (isCollecting) "Stop Foreground Collection" else "Start Foreground Collection"
+            contentDescription = "Start or stop background connectivity observation service"
+            setOnClickListener {
+                if (isCollecting) {
+                    stopCollectionService()
+                } else if (consentStore.isCollectionAllowed() && hasPreciseLocation()) {
+                    startCollectionService()
+                }
+                text = if (isCollecting) "Stop Foreground Collection" else "Start Foreground Collection"
+                val cfg = consentStore.load()
+                statusView.text = formatStatus(cfg.monitoringConsented, consentStore.isPaused(), hasPreciseLocation())
             }
         }
 
@@ -121,8 +140,11 @@ class MainActivity : AppCompatActivity() {
         root.addView(disclosure)
         root.addView(statusView)
         root.addView(consentSwitch)
+        root.addView(collectionButton)
         root.addView(pauseButton)
         root.addView(withdrawButton)
+
+        refreshLocalQueueStatus(current.monitoringConsented, paused)
 
         setContentView(ScrollView(this).apply { addView(root) })
     }
@@ -154,6 +176,7 @@ class MainActivity : AppCompatActivity() {
     fun onOptOutAndClearLocalQueue() {
         consentStore.withdrawConsent()
         SamplingScheduler.cancelUploads(this)
+        stopCollectionService()
         sessionRotator.reset()
         statusView.text = "Status: Withdrawing consent and clearing local queue..."
         val dao = AppOfflineDatabase.getInstance(this).telemetryDao()
@@ -165,13 +188,41 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun startCollectionService() {
+        val intent = Intent(this, CollectionService::class.java)
+        ContextCompat.startForegroundService(this, intent)
+        isCollecting = true
+    }
+
+    private fun stopCollectionService() {
+        val intent = Intent(this, CollectionService::class.java).setAction(CollectionService.ACTION_STOP)
+        startService(intent)
+        isCollecting = false
+    }
+
+    private fun refreshLocalQueueStatus(consented: Boolean, paused: Boolean) {
+        val dao = AppOfflineDatabase.getInstance(this).telemetryDao()
+        CoroutineScope(Dispatchers.IO).launch {
+            val queue = QueueManager(dao)
+            val count = queue.count()
+            val oldestMs = queue.oldestCreatedAtEpochMs()
+            val ageMin = if (oldestMs != null) ((System.currentTimeMillis() - oldestMs) / 60_000L).coerceAtLeast(0L) else 0L
+            withContext(Dispatchers.Main) {
+                val base = formatStatus(consented, paused, hasPreciseLocation())
+                statusView.text = if (count > 0) "$base | Queue: $count (oldest ${ageMin}m)" else base
+            }
+        }
+    }
+
     private fun formatStatus(consented: Boolean, paused: Boolean, preciseLoc: Boolean): String =
         when {
-            !consented -> "Status: Collection disabled (no consent)."
-            !preciseLoc -> "Status: Precise location not granted (collection paused for D-8)."
-            paused -> "Status: Collection paused."
-            BuildConfig.INGEST_URL.isBlank() -> "Status: Active locally (upload endpoint not configured)."
-            else -> "Status: Active (passive monitoring only)."
+            !consented -> "Status: paused (no consent)"
+            !preciseLoc -> "Status: waiting for precise location"
+            paused -> "Status: paused"
+            BuildConfig.INGEST_URL.isBlank() || BuildConfig.SUPABASE_ANON_KEY.isBlank() ->
+                "Status: not configured"
+            isCollecting -> "Status: collecting"
+            else -> "Status: ready (tap Start Foreground Collection)"
         }
 
     companion object {

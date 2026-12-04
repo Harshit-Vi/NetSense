@@ -1,29 +1,18 @@
 # NetSense Completion Roadmap
 
-Ordered by dependencies from the AI Coding Agent Implementation Playbook.
+> Updated: 2026-12-04 | Plan baseline: `docs/implementation/AI-CODING-AGENT-PLAN.md` (v3.1)
 
-## Priority 1 — Contract, Privacy & UI Integrity Fixes (Next)
-1. **Dashboard explicit demo/live/error states (Section 6.2 & 6.6)**:
-   - Remove silent fallback to `DEMO_CELL_STATS` / `DEMO_DIAGNOSTICS` when `fetch` fails (`!res.ok` or network error).
-   - Gate demo mode behind explicit `VITE_DEMO_MODE=true` (or unconfigured env) with a visible banner, and show loading, empty, error, and retry states in `App.tsx`.
-   - Add Vitest unit tests covering success, loading, empty, error, and explicit demo mode.
-2. **Evidence Copilot hardening & evaluation (Section 7)**:
-   - Label the service accurately in UI/docs as a **rule-based query/summary service** (not full LLM/RAG).
-   - Add Deno tests for prompt injection, restricted-table (`telemetry_events`) refusal, insufficient evidence, and fabricated-source traps.
-3. **Android consent persistence & resilient uploader (Section 5.2, 5.6, 5.8)**:
-   - Persist `monitoringConsented`, `activeTestsOptIn`, and `dailyActiveDataCapMb` in `SharedPreferences` so pause/withdrawal survives app restart/reboot.
-   - Add exponential backoff + jitter and permanent-4xx vs transient-5xx handling in `BatchUploader.kt`.
-   - Build consent/status/opt-out UI in `MainActivity.kt` with accessibility labels.
+## Completed Internal Work Packages (WP0–WP17)
+- **WP0–WP8 (v2 baseline):** Repo hygiene, `k = 10` session threshold, Edge ingestion hardening, initial analytics, dashboard, and CI workflows.
+- **WP10 (Verification debt):** Restored 4 named Copilot tests, directory-based Edge CI (`validate_test.ts` included), and `verify_privacy_behavior.sql`.
+- **WP11 / WP11.A / WP11.B (Android loop & contract):** Wired `CollectionService` + pure-JVM `CollectionLoop` + `PlatformSources`, UTC-aligned `SessionRotator`, `nextAttemptAtMs` uploader deferral, `IWLAN -> unknown`, Room `exportSchema = true`, adaptive vs fixed-interval simulated baseline, and enum/fixture parity.
+- **WP12 / WP12.A / WP12.B (Privacy, sync & observability):** Aborted empty/over-ceiling retractions, enforced `public_min_precision`, separated destructive cleanup migration + preflight script, added `analytics_runs` + `publish_analytics_run` atomic RPC, count-only observability, per-origin Copilot rate limit, copy-lint, and cross-system privacy matrix.
+- **WP13 (ML & container):** Wired `--method ml` to `run_ml_diagnostic_pipeline`, added sigmoid probability calibration + CLI trainer, pinned `analytics/constraints.txt`, and added CI Docker build.
+- **WP14 / WP14.A / WP14.B / WP15 / WP15.A / WP16 (RAG Evidence Copilot):** Added ADR `0001-rag-copilot.md`, `copilot_diagnostics_v` / `copilot_cell_stats_v` views, deterministic intent parser, pushed-down SQL retrieval, 40-case retrieval eval, freshness/staleness policy, `LlmClient` / `FakeLlmClient`, deterministic validators **a–h**, 60-case recorded eval (100% citation & numeric grounding), and `EvidenceCopilot.tsx` UI updates.
+- **WP17 / WP17.A / WP17.B / WP17.C (Integration & contracts):** Added 10-category shared telemetry fixtures, `schemas/contract.lock.json`, `verify_contract_fixtures.sql`, and `golden_path_gate.py` (`S1`–`S10`) + `.github/workflows/golden-path.yml`.
 
-## Priority 2 — End-to-End Integration & Packaging (Section 3.4, 4.7, 8.2, 9.4)
-4. **End-to-end synthetic scenario suite (Section 8.2)**:
-   - Automated E2E test covering the 14 playbook scenarios across simulator → validation → aggregation → diagnostics → copilot.
-5. **Containerized Python analytics worker (Section 9.4)**:
-   - Add `analytics/Dockerfile` (non-root, pinned deps, no baked secrets) and documented batch schedule.
-6. **Complete canonical docs (Section 11)**:
-   - `docs/architecture/data-contracts.md`, `docs/privacy/data-lifecycle.md`, `docs/architecture/deployment-architecture.md`, `docs/implementation/deployment-guide.md`, `docs/implementation/release-checklist.md`, `docs/operations/runbook.md`.
-
-## Priority 3 — Hardware, Staging & Production Gate (External / Owner-Gated)
-7. **Physical Android device & `batterystats`/Perfetto benchmark (Section 5.9, 8.4)**.
-8. **Hosted `pg_cron` + gateway log verification & backup/restore test (Section 2.5, 9.3, 9.11)**.
-9. **Staging E2E test, Android release signing, and legal/privacy sign-off (Section 9.6, 9.12–9.14)**.
+## Remaining Owner-Gated Work (WP18)
+1. **Android Hardware & Release:** Physical-device radio capture, `adb shell dumpsys batterystats` benchmark vs fixed-rate baseline, instrumentation tests, and owner-held release signing (`bundleRelease`).
+2. **Hosted Supabase & Operations:** Owner-approved `supabase db push` (reviewing `preflight_destructive_cleanup.sql` first), Edge Function deploy, `pg_cron` retention verification, gateway rate/log checks, and backup/restore drill.
+3. **LLM Provider & Policy Ratification (`D-1`–`D-15`):** Select LLM provider/zero-retention terms (`D-9`), set `COPILOT_MODE=rag` + `LLM_API_KEY` + budget alerts (`D-11`), ratify privacy/consent disclosures (`D-1`–`D-4`, `D-10`), and complete legal/community review.
+4. **Field ML Validation:** Collect labeled real-world field telemetry before enabling `--method ml` in production.

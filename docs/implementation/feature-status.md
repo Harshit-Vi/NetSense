@@ -1,33 +1,36 @@
 # NetSense Feature Status Tracker
 
 > Last updated: 2026-12-04 | Branch: `main`  
-> Status vocabulary: `Planned`, `In progress`, `Implemented`, `Tested`, `Integrated`, `Deployed`, `Blocked`, `Not applicable`.
+> Rubric (§7): Workstream score = acceptance criteria with observed evidence ÷ total criteria. Owner-gated / unverified criteria score 0.  
+> Status vocabulary (§7.1): `Not started`, `In progress`, `Implemented, unverified`, `Tested, not integrated`, `Integrated, pending validation`, `Complete`.
 
-## 1. Evidence-Based Readiness Summary (WP0–WP8 Complete, WP9 Owner-Gated)
+## 1. Weighted Progress Summary (§7 Rubric)
 
-| Workstream | Status | Local Verification | Remaining / Owner-Gated (WP9) |
-| :--- | :--- | :--- | :--- |
-| Foundation, hygiene, privacy (`WP0`, `WP1`) | Tested | `PRIVACY.md`, `k = 10` session counting (`max 4 obs/session/window`), `7->6->5` geohash rollup, DB `CHECK` constraints, `ruff` + `pytest` | Owner legal/community review & hosted gateway log verification |
-| Backend, ingestion, database (`WP2`) | Tested | `ingest-events` (`7/7` Deno tests), `pg_cron` retention migration (`20261204010000`), `verify_deployment_privacy.sql` passes on local PostGIS | Owner-approved `supabase db push` & `functions deploy` + hosted `pg_cron` check |
-| Analytics, packaging, ML honesty (`WP3`, `WP5`) | Tested | Non-editable wheel smoke test, `analytics/Dockerfile`, `rules-v2` abstention/calibration, leakage-free `train.py` + SHA-256 verification, `36/36` pytest | Field-labeled real-world ML validation & live worker schedule |
-| Android telemetry pipeline (`WP4`) | Tested | `ConsentStore.commit()`, persisted `SessionRotator`, Room v2 `attemptCount` + 1000-row cap, `BatchUploader`, `NetworkStateObserver`, JVM tests | Physical-device radio capture, `batterystats` benchmark, release signing |
-| Evidence copilot (`WP6`) | Tested | Deterministic rule-based summary, `OPTIONS -> 204`, NFKC/zero-width refusal, DB record sanitization, golden E2E fixture (`6/6` Deno tests) | Owner-approved redeploy of updated Edge Function |
-| Dashboard (`WP7`) | Tested | Explicit `VITE_DEMO_MODE=true`, `service_role` guard, runtime row validators, `CellMap` honest banner, `tsc` + `8/8` Vitest + `vite build` | Production static hosting, live hosted E2E smoke test, interactive tile map (future) |
-| CI & cross-system integration (`WP8`) | Tested | 5 GitHub Actions workflows (`edge-functions-ci.yml`, `db-migrations.yml` w/ PostGIS 17, `analytics-ci.yml`, `dashboard-ci.yml`, `android-ci.yml`), golden E2E fixture | GitHub Actions remote runner execution on push |
+| Workstream | Weight | Score | Weighted | Evidence & Remaining Owner-Gated Items (WP18) |
+| :--- | :---: | :---: | :---: | :--- |
+| Foundation, hygiene, privacy | 8% | 0.90 | 7.20% | `k = 10` session counting, UTC-aligned `SessionRotator`, `public_min_precision` enforced, copy-lint & privacy matrix pass; owner legal review & D-1–D-4/D-6 ratification pending |
+| Backend, ingestion, database | 12% | 0.85 | 10.20% | `ingest-events` (`7/7` Deno tests), per-origin Copilot rate limit, `analytics_runs` + `publish_analytics_run` atomic RPC, `verify_privacy_behavior.sql` + `verify_contract_fixtures.sql` in CI; local DB stopped (Docker Desktop off) & hosted deploy owner-gated |
+| Analytics, statistics, AI | 15% | 0.85 | 12.75% | `--method ml` wired to `run_ml_diagnostic_pipeline`, sigmoid calibration, SHA-256 verification, retraction safety (`min_events_for_retraction`, `max_retract_fraction`), pinned `constraints.txt`; real-world field ML validation owner-gated |
+| Android app | 18% | 0.80 | 14.40% | `CollectionService` (`foregroundServiceType="location"`), pure-JVM `CollectionLoop`, `PlatformSources`, `nextAttemptAtMs` backoff, `IWLAN -> unknown`, Room `exportSchema=true`, adaptive vs baseline simulated harness (`28` JVM tests); physical device & `batterystats` owner-gated |
+| Dashboard | 10% | 0.85 | 8.50% | `typecheck`, `9/9` Vitest (incl. XSS/RAG badge/fallback/refusal), `vite build`, zero `service_role` in `dist/`; production static hosting & interactive tile map pending |
+| Evidence Copilot (incl. RAG) | 7% | 0.90 | 6.30% | `copilot_diagnostics_v` / `copilot_cell_stats_v` SQL retrieval, deterministic intent parser, `FakeLlmClient`, validators **a–h** + privacy scan, `40/40` retrieval eval, `60/60` recorded RAG eval (`100%` citation & numeric grounding); live provider contract & D-9–D-13 owner-gated |
+| Regression, security, field validation | 15% | 0.80 | 12.00% | `golden_path_gate.py` (`S1`–`S10`), `golden-path.yml`, 10-category shared contract fixtures, `contract.lock.json`, cross-system privacy & failure injection; live CI runner & field pilot pending |
+| Deployment and operations | 15% | 0.55 | 8.25% | `analytics/Dockerfile` pinned + CI build, `deployment-guide.md`, `0001-rag-copilot.md`, bash + PowerShell parity; hosted Supabase deploy, `pg_cron`, release signing & backup/restore drill owner-gated |
+| **Total** | **100%** | — | **79.60%** | **Internal WP10–WP17 engineering complete; ~20.40% owner-gated (WP18)** |
 
-## 2. Feature-by-Feature Matrix
+## 2. Feature Implementation, Testing & Integration Matrix (§7.1)
 
-| Area | Feature | Status | Evidence / Notes |
-| :--- | :--- | :--- | :--- |
-| Privacy | Canonical `k = 10` session threshold & `max_obs = 4` | Tested | `thresholds.yaml`, `aggregation.py`, DB `CHECK` constraints, `evidence-copilot` |
-| Privacy | Geohash `7 -> 6 -> 5` rollup & zero sparse-cell publication | Tested | `aggregation.py`, `diagnostics.py`, `test_wp1_privacy_aggregation.py` |
-| Privacy | Retention purge (`90d` telemetry, `24m` aggregates) | Tested | `20261204010000_wp2_aggregate_retention.sql` (`purge_expired_aggregates`), `data-retention.md` |
-| Ingestion | `ingest-events` Edge Function | Tested | `7/7` Deno tests (`http_test.ts` + `validate_test.ts`); ready for owner-approved redeploy |
-| Analytics | Packaging & worker (`Dockerfile`, retry/backoff) | Tested | Non-editable wheel test + `test_wp3_worker_and_packaging.py` |
-| Analytics | Honest `rules-v2`, leakage-free ML & SHA-256 check | Tested | `test_wp5_classification_honesty.py`, `36/36` pytest; synthetic-only until field pilot |
-| Android | Consent, `ACCESS_FINE_LOCATION` gate, Room v2, uploader | Tested | JVM unit tests (`gradlew test`) |
-| Android | Physical device radio + `batterystats` benchmark | Blocked | Owner-gated (WP9): no physical Android device attached |
-| Dashboard | Explicit demo/live mode, validators, tests & bundle check | Tested | `tsc`, `8/8` Vitest (`api.test.ts`, `App.test.tsx`), `vite build`, no `service_role` in `dist/` |
-| Dashboard | Interactive geographic tile map & RAG/LLM copilot | Planned | Currently cell cards/table + deterministic rule-based copilot; documented in `README.md` |
-| Copilot | `evidence-copilot` (rule-based summary) | Tested | `6/6` Deno tests incl. golden `e2e_diagnostics.json`; ready for owner-approved redeploy |
-| Operations | CI workflows & cross-system golden path | Tested | `.github/workflows/*.yml`, `schemas/examples/generated/e2e_diagnostics.json`, `infra/Makefile` |
+| Feature | Implemented | Tested (Automated) | Integrated (Production Caller) | External / Owner-Gated (WP18) | Status |
+| :--- | :---: | :--- | :--- | :--- | :--- |
+| Android Collection Loop (`CollectionService`, `CollectionLoop`) | Yes | Yes (`CollectionLoopAndBaselineTest`, `Wp11RedTests`) | Yes (`MainActivity` -> `CollectionService` -> `TelemetryCollector`) | Physical device radio & `batterystats` benchmark | Integrated, pending validation |
+| Adaptive Sampling & Baseline Comparison | Yes | Yes (`CollectionLoopAndBaselineTest`) | Yes (`CollectionLoop` consumes `SamplingDecision`, resets hourly quota) | Physical device battery profiling | Integrated, pending validation |
+| UTC-Aligned Session Rotation & Uploader Backoff | Yes | Yes (`PrivacyTransformsTest`, `Wp11RedTests`) | Yes (`CollectionService`, `BatchUploader` -> `UploadCoordinator`) | Live upload against hosted Supabase | Integrated, pending validation |
+| Canonical 10-Category Telemetry Contract | Yes | Yes (`test_wp17_contract_and_golden`, `validate_test`, `TelemetryFixtureParityTest`) | Yes (shared `schemas/examples/` + `contract.lock.json`) | CI PostgreSQL execution of `verify_contract_fixtures.sql` | Complete (local) |
+| Retraction Safety, `public_min_precision` & Atomic Sync | Yes | Yes (`test_wp12_privacy_and_sync`) | Yes (`diagnostics.py` -> `publish_analytics_run`) | Live worker schedule & destructive cleanup approval | Integrated, pending validation |
+| Calibrated ML Pipeline (`--method ml`) | Yes | Yes (`test_wp13_ml_and_container`) | Yes (`diagnostics.main` -> `sync_diagnostics` -> `run_ml_diagnostic_pipeline`) | Field-labeled real-world dataset | Integrated, pending validation |
+| Structured SQL RAG Retrieval & Freshness (`WP14/14.A/14.B`) | Yes | Yes (`rag_eval_test.ts`: 40 retrieval cases, 100% filter/empty) | Yes (`defaultFetchDiagnostics` -> `copilot_diagnostics_v`) | Hosted view verification | Integrated, pending validation |
+| Grounded RAG Generation & Guardrails (`WP15/15.A/16`) | Yes | Yes (`rag_eval_test.ts`: validators **a–h**, 60 recorded cases 100% citation/numeric) | Yes (`runCopilotPipeline` behind `COPILOT_MODE`, `EvidenceCopilot.tsx`) | Owner LLM provider contract (`D-9`), secret & budget (`D-11`) | Integrated, pending validation |
+| Unified Golden-Path Gate (`S1`–`S10`) | Yes | Yes (`test_golden_path_gate_s1_to_s10`) | Yes (`golden_path_gate.py` + `golden-path.yml`) | Remote GitHub Actions execution | Complete (local) |
+
+## 3. Owner Decisions Pending Ratification (§5)
+- `D-1`–`D-4`, `D-6`–`D-8`, `D-9`–`D-15`: Implemented behind configuration defaults; awaiting explicit owner sign-off (`D-5` resolved to implement RAG behind `COPILOT_MODE=rule_based`).

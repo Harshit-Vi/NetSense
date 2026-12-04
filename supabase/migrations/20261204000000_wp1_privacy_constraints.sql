@@ -1,9 +1,7 @@
 -- WP1 Privacy Constraints Migration
 -- Enforces k = 10 and minimum observation count at the database layer,
 -- and adds a plain unique constraint on public_cell_stats for batch PostgREST upserts.
-
-delete from public.cell_diagnostics
-where privacy_threshold_met = false or distinct_session_count < 10;
+-- Note: Destructive cleanup of legacy sub-threshold rows lives in 20261204020000_wp12_destructive_privacy_cleanup.sql (owner-gated).
 
 alter table public.cell_diagnostics
   drop constraint if exists chk_diag_privacy_enforced;
@@ -11,9 +9,6 @@ alter table public.cell_diagnostics
 alter table public.cell_diagnostics
   add constraint chk_diag_privacy_enforced
   check (privacy_threshold_met = true and distinct_session_count >= 10);
-
-delete from public.public_cell_stats
-where observation_count < 15 or distinct_session_count < 10;
 
 alter table public.public_cell_stats
   drop constraint if exists chk_public_min_observations;

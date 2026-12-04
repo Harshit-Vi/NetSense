@@ -61,6 +61,19 @@ def _distinct_sessions(events: list[dict]) -> int:
     return len({e["device_session_id"] for e in events if e.get("device_session_id")})
 
 
+def allowed_rollup_precisions(privacy_cfg: dict) -> tuple[int, ...]:
+    """Filter configured rollup precisions by public_min_precision (D-2)."""
+    max_precision = int(privacy_cfg.get("public_min_precision", 7))
+    precisions = tuple(
+        int(p) for p in privacy_cfg["geohash_rollup_precisions"] if int(p) <= max_precision
+    )
+    if not precisions:
+        raise ValueError(
+            f"No geohash_rollup_precisions <= public_min_precision ({max_precision})"
+        )
+    return precisions
+
+
 def rollup_cells_for_privacy(
     events: list[dict],
     min_sessions: int = 10,

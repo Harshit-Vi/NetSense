@@ -5,11 +5,17 @@ import com.netsense.rci.battery.ConsentStore
 import com.netsense.rci.ml.AdaptiveSampler
 import com.netsense.rci.ml.RadioSampleSnapshot
 import com.netsense.rci.ml.SamplerFeatureExtractor
+import com.netsense.rci.ml.SamplingDecision
 import com.netsense.rci.privacy.Geohash
 import com.netsense.rci.privacy.SessionRotator
 import com.netsense.rci.privacy.TimeBucket
 import com.netsense.rci.storage.TelemetryQueueSink
 import java.time.Instant
+
+data class CollectionOutcome(
+    val event: TelemetryEvent?,
+    val decision: SamplingDecision?,
+)
 
 /**
  * End-to-end on-device observation pipeline:
@@ -33,16 +39,34 @@ class TelemetryCollector(
         radio: RadioMeasurement,
         battery: BatterySnapshot,
         eventType: String = "signal_sample",
-    ): TelemetryEvent? {
+    ): TelemetryEvent? = collectObservationWithDecision(
+        hasPreciseLocationPermission = hasPreciseLocationPermission,
+        latitude = latitude,
+        longitude = longitude,
+        networkType = networkType,
+        radio = radio,
+        battery = battery,
+        eventType = eventType,
+    ).event
+
+    suspend fun collectObservationWithDecision(
+        hasPreciseLocationPermission: Boolean,
+        latitude: Double?,
+        longitude: Double?,
+        networkType: String,
+        radio: RadioMeasurement,
+        battery: BatterySnapshot,
+        eventType: String = "signal_sample",
+    ): CollectionOutcome {
         // D-8 & consent invariant: collect nothing without consent, unpaused state, and precise location.
         if (!consentStore.isCollectionAllowed() || !hasPreciseLocationPermission) {
-            return null
+            return CollectionOutcome(null, null)
         }
         if (latitude == null || longitude == null) {
-            return null
+            return CollectionOutcome(null, null)
         }
         if (radio.isRadioIntentionallyDisabled && (eventType == "no_service" || eventType == "network_loss")) {
-            return null
+            return CollectionOutcome(null, null)
         }
 
         val cellId = Geohash.encode(latitude, longitude, Geohash.DEFAULT_PRECISION)
@@ -67,7 +91,7 @@ class TelemetryCollector(
             isCharging = battery.isCharging,
             isPowerSaveMode = battery.isPowerSaveMode,
         )
-        adaptiveSampler.evaluate(features)
+        val decision = adaptiveSampler.evaluate(features)
         adaptiveSampler.recordSampleCollected()
 
         val event = TelemetryEvent(
@@ -84,6 +108,6 @@ class TelemetryCollector(
         )
 
         val enqueued = queue.enqueue(event, consentStore = consentStore, nowEpochMs = now.toEpochMilli())
-        return if (enqueued) event else null
+        return CollectionOutcome(if (enqueued) event else null, decision)
     }
 }

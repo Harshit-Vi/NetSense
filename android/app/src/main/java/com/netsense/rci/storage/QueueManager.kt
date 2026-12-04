@@ -10,7 +10,7 @@ import com.netsense.rci.battery.ConsentStore
 import com.netsense.rci.telemetry.TelemetryEvent
 import java.util.concurrent.TimeUnit
 
-@Database(entities = [QueuedTelemetryEntity::class], version = 2, exportSchema = false)
+@Database(entities = [QueuedTelemetryEntity::class], version = 2, exportSchema = true)
 abstract class AppOfflineDatabase : RoomDatabase() {
     abstract fun telemetryDao(): TelemetryDao
 
@@ -49,6 +49,8 @@ interface TelemetryQueueSink {
     suspend fun recordAttemptAndDropExhausted(eventIds: List<String>, maxAttempts: Int = 5)
     suspend fun purgeExpired(nowEpochMs: Long = System.currentTimeMillis()): Int
     suspend fun clearAllUserRequested()
+    suspend fun count(): Int = 0
+    suspend fun oldestCreatedAtEpochMs(): Long? = null
 }
 
 /**
@@ -106,4 +108,8 @@ class QueueManager(
     override suspend fun clearAllUserRequested() {
         dao.clearAll()
     }
+
+    override suspend fun count(): Int = dao.count()
+
+    override suspend fun oldestCreatedAtEpochMs(): Long? = dao.oldestCreatedAt()
 }

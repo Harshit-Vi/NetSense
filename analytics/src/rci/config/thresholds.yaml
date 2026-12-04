@@ -6,6 +6,8 @@ privacy:
   geohash_rollup_precisions: [7, 6, 5]
   public_min_precision: 7
   lookback_hours: 48
+  min_events_for_retraction: 15
+  max_retract_fraction: 0.5
 
 evidence:
   wilson_z: 1.96

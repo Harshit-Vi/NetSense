@@ -9,7 +9,7 @@ from rci.classification.rules import classify_features
 from rci.config.loader import load_rules, load_thresholds
 from rci.evidence.stats import compute_evidence_strength
 from rci.features.engineering import extract_cell_features
-from rci.preprocessing.aggregation import rollup_cells_for_privacy
+from rci.preprocessing.aggregation import allowed_rollup_precisions, rollup_cells_for_privacy
 from rci.preprocessing.cleaning import deduplicate_events, filter_cellular_events
 from rci.preprocessing.validation import validate_events
 
@@ -47,7 +47,7 @@ def run_diagnostic_pipeline(
         cellular,
         min_sessions=int(privacy_cfg["min_distinct_sessions"]),
         min_observations=int(privacy_cfg["min_observations"]),
-        precisions=tuple(int(p) for p in privacy_cfg["geohash_rollup_precisions"]),
+        precisions=allowed_rollup_precisions(privacy_cfg),
         window_minutes=int(privacy_cfg.get("window_minutes", 60)),
         max_obs_per_session=int(privacy_cfg.get("max_observations_per_session_per_window", 4)),
     )

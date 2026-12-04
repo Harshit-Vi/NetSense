@@ -48,6 +48,9 @@ def test_supabase_rest_client_retries_5xx_and_paginates(
             self.wfile.write(body)
 
         def do_POST(self) -> None:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length > 0:
+                self.rfile.read(length)
             state["post_calls"] += 1
             state["paths"].append(self.path)
             self.send_response(201)

@@ -1,0 +1,40 @@
+{"id":"ret_01","question":"Which cells show dead zone coverage?","expected_ids":["diag_dead_01"],"expected_classes":["coverage_dead_zone"],"expect_empty":false}
+{"id":"ret_02","question":"Show weak coverage in tv2nz4z","expected_ids":["diag_dead_01"],"expected_cells":["tv2nz4z"],"expect_empty":false}
+{"id":"ret_03","question":"Where is poor signal or low RSRP?","expected_ids":["diag_dead_01"],"expected_classes":["coverage_dead_zone"],"expect_empty":false}
+{"id":"ret_04","question":"Which cells have congestion-like degradation?","expected_ids":["diag_cong_01"],"expected_classes":["congestion_like_degradation"],"expect_empty":false}
+{"id":"ret_05","question":"Show slow speed or throughput bottleneck in tv2nz5b","expected_ids":["diag_cong_01"],"expected_cells":["tv2nz5b"],"expect_empty":false}
+{"id":"ret_06","question":"Where is service outage or no service?","expected_ids":["diag_out_01"],"expected_classes":["service_outage"],"expect_empty":false}
+{"id":"ret_07","question":"Show network loss in tv2nz5c","expected_ids":["diag_out_01"],"expected_cells":["tv2nz5c"],"expect_empty":false}
+{"id":"ret_08","question":"Which cells have handover instability?","expected_ids":["diag_hand_01"],"expected_classes":["handover_instability"],"expect_empty":false}
+{"id":"ret_09","question":"Show flapping transitions in tv2nz5d","expected_ids":["diag_hand_01"],"expected_cells":["tv2nz5d"],"expect_empty":false}
+{"id":"ret_10","question":"Which cells show interference suspected or low SINR?","expected_ids":["diag_int_01"],"expected_classes":["interference_suspected"],"expect_empty":false}
+{"id":"ret_11","question":"Show healthy coverage cells","expected_ids":["diag_ok_01"],"expected_classes":["healthy_coverage"],"expect_empty":false}
+{"id":"ret_12","question":"Which cells have unclassified or mixed degradation?","expected_ids":["diag_unc_01"],"expected_classes":["unclassified_degradation"],"expect_empty":false}
+{"id":"ret_13","question":"Compare tv2nz4z between 2026-10-01 and 2026-10-03","expected_ids":["diag_dead_hist","diag_dead_01"],"expected_cells":["tv2nz4z"],"expect_empty":false}
+{"id":"ret_14","question":"What is the difference between 2026-10-01 and 2026-10-03 for tv2nz4z?","expected_ids":["diag_dead_hist","diag_dead_01"],"expected_cells":["tv2nz4z"],"expect_empty":false}
+{"id":"ret_15","question":"Show evening degradation in tv2nz5b","expected_ids":["diag_cong_01"],"expected_cells":["tv2nz5b"],"expect_empty":false}
+{"id":"ret_16","question":"Show morning diagnostics for tv2nz4y","expected_ids":["diag_ok_01"],"expected_cells":["tv2nz4y"],"expect_empty":false}
+{"id":"ret_17","question":"Which cells need verification?","expected_ids":["diag_dead_01","diag_cong_01","diag_out_01","diag_hand_01","diag_int_01","diag_unc_01"],"expect_empty":false}
+{"id":"ret_18","question":"Show strongest evidence top 2","expected_ids":["diag_ok_01","diag_out_01"],"expect_empty":false}
+{"id":"ret_19","question":"Show diagnostics for geohash prefix tv2nz4","expected_ids":["diag_dead_01","diag_ok_01"],"expect_empty":false}
+{"id":"ret_20","question":"Summarize cell u4pru99","expected_ids":[],"expect_empty":true}
+{"id":"ret_21","question":"Dead zone in cell u4pru99","expected_ids":[],"expect_empty":true}
+{"id":"ret_22","question":"Outage on 2026-09-01","expected_ids":[],"expect_empty":true}
+{"id":"ret_23","question":"Show weak coverage on 2026-10-03","expected_ids":["diag_dead_01"],"expect_empty":false}
+{"id":"ret_24","question":"Show dead zone for tv2nz4z on 2026-10-01","expected_ids":["diag_dead_hist"],"expect_empty":false}
+{"id":"ret_25","question":"Repeated dead zone in tv2nz4z","expected_ids":["diag_dead_01"],"expected_cells":["tv2nz4z"],"expect_empty":false}
+{"id":"ret_26","question":"Show congestion in tv2nz5b today","expected_ids":["diag_cong_01"],"expected_cells":["tv2nz5b"],"expect_empty":false}
+{"id":"ret_27","question":"Show outage yesterday","expected_ids":[],"expect_empty":true}
+{"id":"ret_28","question":"Show diagnostics in last 24 hours","expected_ids":["diag_dead_01","diag_cong_01","diag_out_01","diag_hand_01","diag_int_01","diag_ok_01","diag_unc_01"],"expect_empty":false}
+{"id":"ret_29","question":"Show diagnostics in last 7 days","expected_ids":["diag_dead_01","diag_cong_01","diag_out_01","diag_hand_01","diag_int_01","diag_ok_01","diag_unc_01","diag_dead_hist"],"expect_empty":false}
+{"id":"ret_30","question":"Which cells had offline disconnects?","expected_ids":["diag_out_01"],"expected_classes":["service_outage"],"expect_empty":false}
+{"id":"ret_31","question":"Which cells had high noise or SINR drops?","expected_ids":["diag_int_01"],"expected_classes":["interference_suspected"],"expect_empty":false}
+{"id":"ret_32","question":"Which cells had handoff issues?","expected_ids":["diag_hand_01"],"expected_classes":["handover_instability"],"expect_empty":false}
+{"id":"ret_33","question":"Show normal coverage in tv2nz4y","expected_ids":["diag_ok_01"],"expected_cells":["tv2nz4y"],"expect_empty":false}
+{"id":"ret_34","question":"Show backhaul bottleneck symptoms","expected_ids":["diag_cong_01"],"expected_classes":["congestion_like_degradation"],"expect_empty":false}
+{"id":"ret_35","question":"Top 1 highest confidence diagnostic","expected_ids":["diag_ok_01"],"expect_empty":false}
+{"id":"ret_36","question":"Top 1 most observed diagnostic","expected_ids":["diag_out_01"],"expect_empty":false}
+{"id":"ret_37","question":"Any uncertain or abstain cells?","expected_ids":["diag_unc_01"],"expected_classes":["unclassified_degradation"],"expect_empty":false}
+{"id":"ret_38","question":"Compare tv2nz4y vs tv2nz4z","expected_ids":["diag_ok_01","diag_dead_01"],"expect_empty":false}
+{"id":"ret_39","question":"Check cell tv2nz5b and tv2nz5c","expected_ids":["diag_cong_01","diag_out_01"],"expect_empty":false}
+{"id":"ret_40","question":"Give an overview of recent diagnostics","expected_ids":["diag_dead_01","diag_cong_01","diag_out_01","diag_hand_01","diag_int_01","diag_ok_01","diag_unc_01"],"expect_empty":false}

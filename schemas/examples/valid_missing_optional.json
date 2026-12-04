@@ -1,0 +1,14 @@
+{
+  "event_id": "22222222-2222-4222-8222-222222222202",
+  "event_time_bucket": "2026-10-03T10:15:00Z",
+  "coarse_cell_id": "tv2nz4y",
+  "event_type": "signal_sample",
+  "network_type": "4g",
+  "device_session_id": "sess_missing_opt_01",
+  "signal_dbm": null,
+  "rsrp": null,
+  "rssi": null,
+  "sinr": null,
+  "download_speed_mbps": null,
+  "latency_ms": null
+}

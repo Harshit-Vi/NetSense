@@ -25,10 +25,14 @@ jobs:
       - name: Check and test ingest-events
         working-directory: supabase/functions/ingest-events
         run: |
-          deno check index.ts http_test.ts
-          deno test --allow-env --allow-read --allow-net=127.0.0.1 http_test.ts
+          deno check index.ts http_test.ts validate_test.ts
+          out=$(deno test --allow-env --allow-read --allow-net=127.0.0.1)
+          echo "$out"
+          echo "$out" | grep -Eq "ok \| [1-9][0-9]* passed"
       - name: Check and test evidence-copilot
         working-directory: supabase/functions/evidence-copilot
         run: |
           deno check index.ts copilot_test.ts
-          deno test --allow-env --allow-read copilot_test.ts
+          out=$(deno test --allow-env --allow-read)
+          echo "$out"
+          echo "$out" | grep -Eq "ok \| [1-9][0-9]* passed"

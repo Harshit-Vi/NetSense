@@ -2,7 +2,8 @@
 
 ## 1. Database & Edge Functions (Supabase)
 1. Link target project: `supabase link --project-ref <project-ref>`
-2. Push migrations: `supabase db push --remote --yes`
+2. **Owner approval required for destructive cleanup:** before pushing `20261204020000_wp12_destructive_privacy_cleanup.sql`, run [preflight_destructive_cleanup.sql](../../supabase/scripts/preflight_destructive_cleanup.sql) and obtain explicit owner sign-off on the row counts.
+3. Push migrations: `supabase db push --remote --yes`
 3. Deploy functions:
    - `supabase functions deploy ingest-events --yes`
    - `supabase functions deploy evidence-copilot --yes`

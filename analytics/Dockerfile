@@ -9,10 +9,11 @@ WORKDIR /app
 RUN useradd --create-home --shell /bin/bash rciuser
 
 COPY analytics/pyproject.toml /app/analytics/pyproject.toml
+COPY analytics/constraints.txt /app/analytics/constraints.txt
 COPY analytics/src /app/analytics/src
 
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir "/app/analytics[ml]"
+    && pip install --no-cache-dir -c /app/analytics/constraints.txt "/app/analytics[ml]"
 
 USER rciuser
 

@@ -16,7 +16,7 @@ from rci.evidence.pipeline import make_deterministic_diagnostic_id
 from rci.evidence.stats import compute_evidence_strength
 from rci.explainability.shap_explainer import explain_features_with_shap
 from rci.features.engineering import extract_cell_features
-from rci.preprocessing.aggregation import rollup_cells_for_privacy
+from rci.preprocessing.aggregation import allowed_rollup_precisions, rollup_cells_for_privacy
 from rci.preprocessing.cleaning import deduplicate_events, filter_cellular_events
 from rci.preprocessing.validation import validate_events
 
@@ -56,7 +56,7 @@ def run_ml_diagnostic_pipeline(
         cellular,
         min_sessions=int(privacy_cfg["min_distinct_sessions"]),
         min_observations=int(privacy_cfg["min_observations"]),
-        precisions=tuple(int(p) for p in privacy_cfg["geohash_rollup_precisions"]),
+        precisions=allowed_rollup_precisions(privacy_cfg),
         window_minutes=int(privacy_cfg.get("window_minutes", 60)),
         max_obs_per_session=int(privacy_cfg.get("max_observations_per_session_per_window", 4)),
     )
@@ -91,8 +91,13 @@ def run_ml_diagnostic_pipeline(
         else:
             pred_label = str(label_encoder.inverse_transform([pred_idx])[0])  # type: ignore[attr-defined]
 
+        shap_estimator = (
+            model.calibrated_classifiers_[0].estimator
+            if hasattr(model, "calibrated_classifiers_") and model.calibrated_classifiers_
+            else model
+        )
         supporting_evidence = explain_features_with_shap(
-            model=model,
+            model=shap_estimator,
             features=features,
             predicted_class_idx=pred_idx,
             top_k=3,

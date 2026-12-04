@@ -47,3 +47,6 @@ def test_ingest_edge_function_has_no_ip_or_payload_logging() -> None:
         assert not forbidden_patterns.search(content), (
             f"Privacy audit failed: forbidden logging/header pattern in {filename}"
         )
+    index_src = (INGEST_DIR / "index.ts").read_text(encoding="utf-8")
+    if "console.info(" in index_src:
+        assert "console.info(JSON.stringify({ event, ...counts }))" in index_src

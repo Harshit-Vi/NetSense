@@ -40,3 +40,7 @@ jobs:
           python -m venv /tmp/wheel-venv
           /tmp/wheel-venv/bin/pip install /tmp/wheels/rci_analytics-*.whl
           (cd /tmp && /tmp/wheel-venv/bin/python -c "from rci.config.loader import load_thresholds; from rci.preprocessing.validation import validate_event; print(load_thresholds()['min_distinct_sessions'])")
+      - name: Build analytics container image and verify entrypoint
+        run: |
+          docker build -f analytics/Dockerfile -t netsense-analytics:ci .
+          docker run --rm netsense-analytics:ci --help

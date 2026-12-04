@@ -1,0 +1,4 @@
+{
+  "schemas/telemetry_event.schema.json": "0ef7735f9036392af7ce90316d7366058f4bd99206d15004b43ea14cb6a558e7",
+  "schemas/diagnostic_result.schema.json": "03d22d6430253330c3df115616db1c7a0e589edda2cc151a8412fd4fcc0c435c"
+}

@@ -57,10 +57,10 @@ class NetworkStateObserver(private val context: Context) {
             TelephonyManager.NETWORK_TYPE_HSPAP,
             TelephonyManager.NETWORK_TYPE_TD_SCDMA -> "3g"
 
-            TelephonyManager.NETWORK_TYPE_LTE,
-            TelephonyManager.NETWORK_TYPE_IWLAN -> "4g"
+            TelephonyManager.NETWORK_TYPE_LTE -> "4g"
 
             TelephonyManager.NETWORK_TYPE_NR -> "5g"
+            TelephonyManager.NETWORK_TYPE_IWLAN -> "unknown"
             else -> "unknown"
         }
     }

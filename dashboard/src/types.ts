@@ -54,10 +54,23 @@ export interface DiagnosticResult {
 }
 
 export interface CopilotResponse {
-  service_type?: "rule_based_summary";
+  service_type?: "rule_based_summary" | "rag_summary";
   refused?: boolean;
   answer: string;
+  narrative?: string;
   cited_cells: string[];
   records: DiagnosticResult[];
+  evidence?: DiagnosticResult[];
+  citations?: string[];
+  grounding?: {
+    status: "validated" | "fallback";
+    checks: string[];
+    reason?: string;
+  };
+  model?: { provider: string; name: string } | null;
+  retrieval?: { filters: Record<string, unknown>; retrieved_count: number };
+  derived_facts?: Array<{ type: string; statement: string; diagnostic_ids: string[] }>;
+  data_as_of?: string | null;
+  stale_warning?: boolean;
   privacy_guardrail: string;
 }

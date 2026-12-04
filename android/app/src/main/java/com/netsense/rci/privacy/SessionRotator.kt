@@ -6,30 +6,30 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * Generates and rotates pseudonymous session IDs aligned with the 60-min aggregation window,
+ * Generates and rotates pseudonymous session IDs aligned with fixed UTC window boundaries
+ * (default 60-minute UTC windows matching analytics/src/rci/config/thresholds.yaml),
  * persisting the anchor when a ConsentKeyValueStore is supplied.
  */
 class SessionRotator(
-    private val rotationInterval: Duration = Duration.ofMinutes(60),
+    private val rotationInterval: Duration = Duration.ofMinutes(DEFAULT_WINDOW_MINUTES),
     private val storage: ConsentKeyValueStore? = null,
     private val clock: () -> Instant = { Instant.now() },
 ) {
     private val random = SecureRandom()
+    private val windowSeconds: Long = rotationInterval.seconds.coerceAtLeast(60L)
     private var currentSessionId: String? = storage?.getString(KEY_SESSION_ID, null)
-    private var sessionCreatedAt: Instant? = storage?.getLong(KEY_SESSION_CREATED_MS, -1L)
-        ?.takeIf { it > 0L }
-        ?.let { Instant.ofEpochMilli(it) }
+    private var sessionWindowIndex: Long = storage?.getLong(KEY_SESSION_WINDOW_INDEX, -1L) ?: -1L
 
     @Synchronized
     fun currentSessionId(): String {
         val now = clock()
-        val created = sessionCreatedAt
-        if (currentSessionId == null || created == null || Duration.between(created, now) >= rotationInterval) {
+        val windowIndex = Math.floorDiv(now.epochSecond, windowSeconds)
+        if (currentSessionId == null || sessionWindowIndex != windowIndex) {
             val newId = generateSessionId()
             currentSessionId = newId
-            sessionCreatedAt = now
+            sessionWindowIndex = windowIndex
             storage?.putStringSync(KEY_SESSION_ID, newId)
-            storage?.putLongSync(KEY_SESSION_CREATED_MS, now.toEpochMilli())
+            storage?.putLongSync(KEY_SESSION_WINDOW_INDEX, windowIndex)
         }
         return currentSessionId!!
     }
@@ -37,9 +37,9 @@ class SessionRotator(
     @Synchronized
     fun reset() {
         currentSessionId = null
-        sessionCreatedAt = null
+        sessionWindowIndex = -1L
         storage?.putStringSync(KEY_SESSION_ID, null)
-        storage?.putLongSync(KEY_SESSION_CREATED_MS, -1L)
+        storage?.putLongSync(KEY_SESSION_WINDOW_INDEX, -1L)
     }
 
     private fun generateSessionId(): String {
@@ -53,7 +53,8 @@ class SessionRotator(
     }
 
     companion object {
+        const val DEFAULT_WINDOW_MINUTES: Long = 60L
         private const val KEY_SESSION_ID = "persisted_session_id"
-        private const val KEY_SESSION_CREATED_MS = "persisted_session_created_ms"
+        private const val KEY_SESSION_WINDOW_INDEX = "persisted_session_window_index"
     }
 }

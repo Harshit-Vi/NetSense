@@ -9,7 +9,7 @@ NetSense must never collect or upload network telemetry silently. Before any obs
 - **Why it is collected**: To build community-level connectivity maps and diagnostic evidence for rural coverage gaps.
 - **Battery and data impact**: Passive monitoring is preferred; active throughput/latency tests consume mobile data and battery and must remain **explicitly opt-in** with a user-configurable data cap.
 
-## 2. Granular User Controls (Required in Android Phase 4)
+## 2. Granular User Controls (Implemented in Android App)
 1. **Master Monitoring Toggle**: Users can pause or disable all telemetry collection at any time.
 2. **Active Performance Test Opt-In**: Disabled by default; requires separate explicit consent and a monthly/daily MB cap.
 3. **Background / Foreground Permission Clarity**: Any location permission must be requested with an in-app rationale explaining why Android requires `ACCESS_FINE_LOCATION` to read cellular radio metrics and derive the coarse geohash locally. If `ACCESS_FINE_LOCATION` is not granted, NetSense collects no telemetry.

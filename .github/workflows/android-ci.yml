@@ -4,10 +4,14 @@ on:
   push:
     paths:
       - 'android/**'
+      - 'schemas/**'
+      - 'simulator/**'
       - '.github/workflows/android-ci.yml'
   pull_request:
     paths:
       - 'android/**'
+      - 'schemas/**'
+      - 'simulator/**'
 
 permissions:
   contents: read

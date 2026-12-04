@@ -4,10 +4,12 @@ on:
   push:
     paths:
       - 'supabase/**'
+      - 'schemas/**'
       - '.github/workflows/db-migrations.yml'
   pull_request:
     paths:
       - 'supabase/**'
+      - 'schemas/**'
 
 permissions:
   contents: read
@@ -31,12 +33,7 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@v4
-      - name: Validate SQL migrations exist and check RLS statements
-        run: |
-          ls -1 supabase/migrations/*.sql
-          grep -q "enable row level security" supabase/migrations/20261001000000_telemetry_events_and_public_cell_stats.sql
-          grep -q "enable row level security" supabase/migrations/20261101000000_cell_diagnostics_and_ml_outputs.sql
-      - name: Apply migrations and run privacy verification script
+      - name: Apply migrations and run privacy verification scripts
         env:
           PGPASSWORD: postgres
         run: |
@@ -46,3 +43,5 @@ jobs:
             psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f "$f"
           done
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/scripts/verify_deployment_privacy.sql
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/scripts/verify_privacy_behavior.sql
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/scripts/verify_contract_fixtures.sql

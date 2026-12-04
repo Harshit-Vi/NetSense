@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import * as cellsApi from "./api/cells";
+import * as copilotApi from "./api/copilot";
 import * as diagApi from "./api/diagnostics";
+import { EvidenceCopilot } from "./components/EvidenceCopilot";
 
 afterEach(() => {
   cleanup();
@@ -58,6 +60,45 @@ describe("App dashboard states", () => {
     expect(
       screen.getByText(/No threshold-eligible cells \(k ≥ 10 distinct sessions\) are available yet/),
     ).toBeTruthy();
+  });
+
+  it("renders EvidenceCopilot RAG badge, fallback notice, and inert XSS text", async () => {
+    vi.spyOn(copilotApi, "askEvidenceCopilot")
+      .mockResolvedValueOnce({
+        service_type: "rag_summary",
+        refused: false,
+        narrative: '<img src=x onerror="alert(1)"> Cell tv2nz4z dead zone.',
+        answer: '<img src=x onerror="alert(1)"> Cell tv2nz4z dead zone.',
+        cited_cells: ["tv2nz4z"],
+        records: [],
+        grounding: { status: "validated", checks: ["a_schema", "b_citations"] },
+        model: { provider: "fake", name: "fake-v1" },
+        privacy_guardrail: "Protected",
+      })
+      .mockResolvedValueOnce({
+        service_type: "rule_based_summary",
+        refused: true,
+        answer: "Refused",
+        cited_cells: [],
+        records: [],
+        grounding: { status: "fallback", checks: [], reason: "llm_timeout" },
+        model: null,
+        privacy_guardrail: "Protected",
+      });
+
+    const { container } = render(<EvidenceCopilot diagnostics={[]} />);
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/AI-generated explanation \(model fake-v1\)/)).toBeTruthy();
+    });
+    expect(container.querySelector("img")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+    await waitFor(() => {
+      expect(screen.getByText(/Fallback to deterministic rule-based summary \(llm_timeout\)/)).toBeTruthy();
+      expect(screen.getByText("Request refused by privacy boundary.")).toBeTruthy();
+    });
   });
 
   it("renders Explicit Demo Mode and filters cells", async () => {
