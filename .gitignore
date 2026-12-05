@@ -49,3 +49,26 @@ analytics/models/**/*.xgb
 supabase/.temp/
 *.tsbuildinfo
 *.egg-info/
+
+# Android memory dumps
+*.hprof
+
+# Android build artifacts
+.gradle/
+**/build/
+
+# Android local runtime files
+*.db-shm
+*.db-wal
+
+# Local IDE configuration
+.idea/
+local.properties
+
+# Python generated files
+.venv/
+__pycache__/
+.pytest_cache/
+
+# JavaScript dependencies
+node_modules/
