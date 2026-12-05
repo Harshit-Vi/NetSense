@@ -39,7 +39,7 @@ jobs:
           pip wheel ./analytics -w /tmp/wheels --no-deps
           python -m venv /tmp/wheel-venv
           /tmp/wheel-venv/bin/pip install /tmp/wheels/rci_analytics-*.whl
-          (cd /tmp && /tmp/wheel-venv/bin/python -c "from rci.config.loader import load_thresholds; from rci.preprocessing.validation import validate_event; print(load_thresholds()['min_distinct_sessions'])")
+          (cd /tmp && /tmp/wheel-venv/bin/python -c "from rci.config.loader import load_thresholds; from rci.preprocessing.validation import validate_event, validate_events; ok, err = validate_event({'event_id': 'bad'}); assert not ok and err; valid, rejected = validate_events([{'event_id': 'bad'}]); assert not valid and len(rejected) == 1; print(load_thresholds()['privacy']['min_distinct_sessions'])")
       - name: Build analytics container image and verify entrypoint
         run: |
           docker build -f analytics/Dockerfile -t netsense-analytics:ci .

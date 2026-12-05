@@ -25,6 +25,24 @@ def load_telemetry_schema(schema_path: Path | None = None) -> dict:
     return json.loads(text)
 
 
+def validate_event(
+    event: dict,
+    schema_path: Path | None = None,
+    *,
+    validator: jsonschema.Draft202012Validator | None = None,
+) -> tuple[bool, str | None]:
+    """Validate a single telemetry event against telemetry_event.schema.json."""
+    if not isinstance(event, dict):
+        return False, "event must be a dict"
+    active_validator = validator or jsonschema.Draft202012Validator(
+        load_telemetry_schema(schema_path)
+    )
+    errors = sorted(active_validator.iter_errors(event), key=lambda err: list(err.path))
+    if errors:
+        return False, errors[0].message
+    return True, None
+
+
 def validate_events(
     events: list[dict],
     schema_path: Path | None = None,
@@ -34,9 +52,9 @@ def validate_events(
     valid: list[dict] = []
     rejected: list[tuple[int, str]] = []
     for idx, event in enumerate(events):
-        errors = list(validator.iter_errors(event))
-        if errors:
-            rejected.append((idx, errors[0].message))
-        else:
+        is_valid, error = validate_event(event, validator=validator)
+        if is_valid:
             valid.append(event)
+        else:
+            rejected.append((idx, error or "schema validation failed"))
     return valid, rejected

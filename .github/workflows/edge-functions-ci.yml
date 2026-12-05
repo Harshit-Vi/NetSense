@@ -26,27 +26,27 @@ jobs:
         working-directory: supabase/functions/ingest-events
         run: |
           deno check index.ts http_test.ts validate_test.ts
-          out=$(deno test --allow-env --allow-read --allow-net=127.0.0.1)
+          out=$(NO_COLOR=1 deno test --allow-env --allow-read --allow-net=127.0.0.1)
           echo "$out"
           echo "$out" | grep -Eq "ok \| [1-9][0-9]* passed"
       - name: Check and test evidence-copilot
         working-directory: supabase/functions/evidence-copilot
         run: |
-          deno check index.ts copilot_test.ts
-          out=$(deno test --allow-env --allow-read)
+          deno check index.ts copilot_test.ts rag_eval_test.ts
+          out=$(NO_COLOR=1 deno test --allow-env --allow-read)
           echo "$out"
           echo "$out" | grep -Eq "ok \| [1-9][0-9]* passed"
       - name: Check and test cell-summaries
         working-directory: supabase/functions/cell-summaries
         run: |
           deno check index.ts cell_summaries_test.ts
-          out=$(deno test --allow-env --allow-read)
+          out=$(NO_COLOR=1 deno test --allow-env --allow-read)
           echo "$out"
           echo "$out" | grep -Eq "ok \| [1-9][0-9]* passed"
       - name: Check and test generate-report
         working-directory: supabase/functions/generate-report
         run: |
           deno check index.ts report_test.ts
-          out=$(deno test --allow-env --allow-read)
+          out=$(NO_COLOR=1 deno test --allow-env --allow-read)
           echo "$out"
           echo "$out" | grep -Eq "ok \| [1-9][0-9]* passed"

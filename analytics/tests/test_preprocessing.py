@@ -1,6 +1,7 @@
 from rci.features.engineering import extract_cell_features
 from rci.preprocessing.aggregation import rollup_cells_for_privacy
 from rci.preprocessing.cleaning import deduplicate_events, filter_cellular_events
+from rci.preprocessing.validation import validate_event, validate_events
 
 
 def _make_event(event_id: str, cell: str, session: str, network: str = "4g") -> dict:
@@ -51,3 +52,33 @@ def test_missing_measurements_stay_none_and_local_time_bucket() -> None:
     assert features["time_of_day_bucket"] == "evening"
     assert features["sinr_median"] is None
     assert features["download_speed_median_mbps"] is None
+
+
+def test_validate_event_and_validate_events_enforce_schema_contract() -> None:
+    valid_event = {
+        "event_id": "33333333-3333-4333-8333-333333333333",
+        "event_time_bucket": "2026-10-03T13:00:00Z",
+        "coarse_cell_id": "tv2nz4y",
+        "event_type": "signal_sample",
+        "network_type": "4g",
+        "device_session_id": "sess_0000001",
+        "rsrp": -95,
+    }
+    ok, err = validate_event(valid_event)
+    assert ok is True and err is None
+
+    missing_required = dict(valid_event)
+    del missing_required["coarse_cell_id"]
+    ok_missing, err_missing = validate_event(missing_required)
+    assert ok_missing is False and err_missing is not None
+
+    wrong_type = dict(valid_event, rsrp="not-an-int")
+    ok_type, err_type = validate_event(wrong_type)
+    assert ok_type is False and err_type is not None
+
+    prohibited_field = dict(valid_event, latitude=26.8467)
+    valid_batch, rejected_batch = validate_events(
+        [valid_event, missing_required, wrong_type, prohibited_field]
+    )
+    assert valid_batch == [valid_event]
+    assert [idx for idx, _ in rejected_batch] == [1, 2, 3]
