@@ -106,5 +106,8 @@ def test_golden_path_gate_s1_to_s10() -> None:
         "S8-ANSWER",
         "S9-DASHBOARD",
         "S10-FAILURE",
+        "S11-CONNECTIVITY-LEVELS",
+        "S12-HISTORY-MERGE-SAFETY",
+        "S13-REPORT-CONTRACT",
     ]
     assert all(s["status"] == "pass" for s in report["stages"])

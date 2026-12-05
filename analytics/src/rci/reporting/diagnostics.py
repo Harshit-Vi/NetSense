@@ -176,6 +176,39 @@ class SupabaseRestClient:
         )
         return len(rows)
 
+    def fetch_public_cell_stats_window(
+        self,
+        since_iso: str,
+        page_size: int = 1000,
+    ) -> list[dict]:
+        """Fetch threshold-eligible public_cell_stats over the evaluation window."""
+        all_rows: list[dict] = []
+        last_id = 0
+        while True:
+            query = urllib.parse.urlencode(
+                [
+                    (
+                        "select",
+                        "id,coarse_cell_id,geohash_precision,window_start,window_end,"
+                        "network_type,operator_class,observation_count,distinct_session_count,"
+                        "rsrp_median,sinr_median,signal_failure_ratio",
+                    ),
+                    ("window_end", f"gte.{since_iso}"),
+                    ("distinct_session_count", "gte.10"),
+                    ("id", f"gt.{last_id}"),
+                    ("order", "id.asc"),
+                    ("limit", str(page_size)),
+                ]
+            )
+            batch = self._request("GET", f"/rest/v1/public_cell_stats?{query}")
+            if not isinstance(batch, list) or not batch:
+                break
+            all_rows.extend(batch)
+            last_id = int(batch[-1]["id"])
+            if len(batch) < page_size:
+                break
+        return all_rows
+
     def upsert_connectivity_levels(self, rows: list[dict]) -> int:
         if not rows:
             return 0
@@ -196,8 +229,12 @@ class SupabaseRestClient:
         method: str,
         model_version: str,
         input_events: int,
+        levels_rows: list[dict] | None = None,
     ) -> tuple[int, int]:
-        """Publish stats, diagnostics, and analytics_runs status in a single DB transaction."""
+        """Publish stats, diagnostics, levels/history, and analytics_runs atomically."""
+        payload_levels = [
+            {k: v for k, v in r.items() if k != "explanation"} for r in (levels_rows or [])
+        ]
         res = self._request(
             "POST",
             "/rest/v1/rpc/publish_analytics_run",
@@ -207,6 +244,7 @@ class SupabaseRestClient:
                 "p_method": method,
                 "p_model_version": model_version,
                 "p_input_events": input_events,
+                "p_levels": payload_levels,
             },
         )
         if isinstance(res, dict):
@@ -341,7 +379,56 @@ def sync_diagnostics(
     else:
         diagnostic_rows = run_diagnostic_pipeline(valid_events)
 
-    connectivity_levels = compute_connectivity_levels_from_stats(public_stats_rows)
+    # WP6.0: Evaluate 30-day connectivity levels by merging current batch stats with
+    # historical public_cell_stats; never downgrade/publish levels on an incomplete history fetch.
+    history_incomplete = False
+    merged_stats_map: dict[tuple[str, str, str, str, str], dict] = {}
+    if client is not None and hasattr(client, "fetch_public_cell_stats_window"):
+        from rci.config.loader import load_connectivity_rules
+
+        rules_cfg = load_connectivity_rules()
+        eval_days = int(rules_cfg["evidence"]["evaluation_period_days"])
+        history_since_iso = (
+            (datetime.now(UTC) - timedelta(days=eval_days))
+            .replace(minute=0, second=0, microsecond=0)
+            .strftime("%Y-%m-%dT%H:%M:%SZ")
+        )
+        try:
+            hist_rows = client.fetch_public_cell_stats_window(history_since_iso)
+            if not isinstance(hist_rows, list):
+                history_incomplete = True
+            else:
+                for row in hist_rows:
+                    key = (
+                        str(row["coarse_cell_id"]),
+                        str(row["window_start"]),
+                        str(row["window_end"]),
+                        str(row["network_type"]),
+                        str(row.get("operator_class") or ""),
+                    )
+                    merged_stats_map[key] = row
+        except Exception as exc:
+            history_incomplete = True
+            emit_count_metric(
+                "analytics_history_fetch_incomplete",
+                {"status": "incomplete", "error_type": type(exc).__name__},
+            )
+
+    for row in public_stats_rows:
+        key = (
+            str(row["coarse_cell_id"]),
+            str(row["window_start"]),
+            str(row["window_end"]),
+            str(row["network_type"]),
+            str(row.get("operator_class") or ""),
+        )
+        merged_stats_map[key] = row
+
+    connectivity_levels = (
+        []
+        if history_incomplete
+        else compute_connectivity_levels_from_stats(list(merged_stats_map.values()))
+    )
 
     min_retract_events = int(privacy_cfg.get("min_events_for_retraction", 15))
     max_retract_fraction = float(privacy_cfg.get("max_retract_fraction", 0.5))
@@ -393,19 +480,34 @@ def sync_diagnostics(
             else method
         )
         try:
+            levels_payload = [
+                {k: v for k, v in r.items() if k != "explanation"} for r in connectivity_levels
+            ]
             if hasattr(client, "publish_atomic"):
-                persisted_stats, persisted_diags = client.publish_atomic(
-                    public_stats_rows,
-                    diagnostic_rows,
-                    method=method,
-                    model_version=model_version,
-                    input_events=len(events),
-                )
+                try:
+                    persisted_stats, persisted_diags = client.publish_atomic(
+                        public_stats_rows,
+                        diagnostic_rows,
+                        method=method,
+                        model_version=model_version,
+                        input_events=len(events),
+                        levels_rows=levels_payload,
+                    )
+                except TypeError:
+                    persisted_stats, persisted_diags = client.publish_atomic(
+                        public_stats_rows,
+                        diagnostic_rows,
+                        method=method,
+                        model_version=model_version,
+                        input_events=len(events),
+                    )
+                    if levels_payload and hasattr(client, "upsert_connectivity_levels"):
+                        client.upsert_connectivity_levels(levels_payload)
             else:
                 persisted_stats = client.upsert_public_cell_stats(public_stats_rows)
                 persisted_diags = client.upsert_diagnostics(diagnostic_rows)
-                if hasattr(client, "upsert_connectivity_levels"):
-                    client.upsert_connectivity_levels(connectivity_levels)
+                if levels_payload and hasattr(client, "upsert_connectivity_levels"):
+                    client.upsert_connectivity_levels(levels_payload)
                 if hasattr(client, "record_analytics_run"):
                     client.record_analytics_run(
                         {
@@ -485,6 +587,7 @@ def sync_diagnostics(
         "persisted_diagnostics": persisted_diags,
         "retracted_count": retracted_count,
         "would_retract_count": would_retract_count,
+        "history_incomplete": history_incomplete,
         "public_cell_stats": public_stats_rows,
         "diagnostics": diagnostic_rows,
         "connectivity_levels": connectivity_levels,

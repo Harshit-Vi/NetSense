@@ -4,8 +4,10 @@ import { CoverageGaps } from "./analytics/CoverageGaps";
 import { ForecastPanel } from "./analytics/ForecastPanel";
 import { PerformanceTrends } from "./analytics/PerformanceTrends";
 import { fetchPublicCellStats } from "./api/cells";
+import { fetchConnectivityCellSummaries } from "./api/cellSummaries";
 import { fetchDiagnostics } from "./api/diagnostics";
 import { CellDetailDrawer } from "./components/CellDetailDrawer";
+import { ConnectivityLevelsPanel } from "./components/ConnectivityLevelsPanel";
 import { DiagnosticPanel } from "./components/DiagnosticPanel";
 import { EvidenceCopilot } from "./components/EvidenceCopilot";
 import { EvidenceLegend } from "./components/EvidenceLegend";
@@ -13,7 +15,7 @@ import { FilterBar } from "./components/FilterBar";
 import { GlossaryAndReportBar } from "./components/GlossaryAndReportBar";
 import { UI_DICTIONARY, UiLocale } from "./i18n/dictionary";
 import { CellMap } from "./map/CellMap";
-import { DiagnosticResult, EvidenceSource, PublicCellStat } from "./types";
+import { ConnectivityCellSummary, DiagnosticResult, EvidenceSource, PublicCellStat } from "./types";
 
 type LoadStatus = "loading" | "ready" | "error" | "config_error";
 const STALE_DATA_AGE_MS = 24 * 60 * 60 * 1000;
@@ -21,6 +23,9 @@ const STALE_DATA_AGE_MS = 24 * 60 * 60 * 1000;
 export function App() {
   const [stats, setStats] = useState<PublicCellStat[]>([]);
   const [diagnostics, setDiagnostics] = useState<DiagnosticResult[]>([]);
+  const [connectivityLevels, setConnectivityLevels] = useState<ConnectivityCellSummary[]>([]);
+  const [levelsDataAsOf, setLevelsDataAsOf] = useState<string | null>(null);
+  const [pipelineStatus, setPipelineStatus] = useState<"healthy" | "stale" | "unknown">("unknown");
   const [status, setStatus] = useState<LoadStatus>("loading");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
@@ -48,6 +53,18 @@ export function App() {
       setDataFreshnessAt(diagRes.dataFreshnessAt ?? statsRes.dataFreshnessAt);
       setSelectedCellId((prev) => prev ?? diagRes.data[0]?.coarse_cell_id ?? null);
       setStatus("ready");
+
+      const prefix = diagRes.data[0]?.coarse_cell_id.slice(0, 4) ?? "tv2n";
+      const levelsSettled = await Promise.allSettled([fetchConnectivityCellSummaries(prefix)]);
+      if (levelsSettled[0].status === "fulfilled") {
+        setConnectivityLevels(levelsSettled[0].value.cells);
+        setLevelsDataAsOf(levelsSettled[0].value.dataAsOf);
+        setPipelineStatus(levelsSettled[0].value.pipelineStatus);
+      } else {
+        setConnectivityLevels([]);
+        setLevelsDataAsOf(null);
+        setPipelineStatus("unknown");
+      }
     } catch (err) {
       setStats([]);
       setDiagnostics([]);
@@ -121,12 +138,14 @@ export function App() {
           </p>
         </div>
         <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-          <button
-            type="button"
-            onClick={() => setLocale((prev) => (prev === "en" ? "hi" : "en"))}
-          >
-            {locale === "en" ? "हिन्दी" : "English"}
-          </button>
+          {Object.entries(UI_DICTIONARY).filter(([, v]) => v.reviewed).length > 1 && (
+            <button
+              type="button"
+              onClick={() => setLocale((prev) => (prev === "en" ? "hi" : "en"))}
+            >
+              {locale === "en" ? "हिन्दी" : "English"}
+            </button>
+          )}
           <span
             className={`mode-pill ${
               status === "error" || status === "config_error"
@@ -192,6 +211,7 @@ export function App() {
       />
       <GlossaryAndReportBar
         locale={locale}
+        prefix={selectedDiag?.coarse_cell_id.slice(0, 4) ?? "tv2n"}
         stats={filteredStats}
         diagnostics={filteredDiagnostics}
         periodDays={periodDays}
@@ -205,6 +225,11 @@ export function App() {
             diagnostics={filteredDiagnostics}
             selectedCellId={selectedDiag?.coarse_cell_id ?? null}
             onSelectCell={setSelectedCellId}
+          />
+          <ConnectivityLevelsPanel
+            cells={connectivityLevels}
+            dataAsOf={levelsDataAsOf}
+            pipelineStatus={pipelineStatus}
           />
           <PerformanceTrends stats={stats} />
           <EvidenceCopilot diagnostics={diagnostics} />

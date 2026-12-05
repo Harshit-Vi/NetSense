@@ -1,5 +1,9 @@
 import { assertEquals } from "jsr:@std/assert@1.0.10";
-import { ConnectivityCellDto, handleCellSummariesRequest } from "./index.ts";
+import {
+  ConnectivityCellDto,
+  handleCellSummariesRequest,
+  resetCellSummariesRateLimitsForTest,
+} from "./index.ts";
 
 const SAMPLE_CELLS: ConnectivityCellDto[] = [
   {
@@ -76,11 +80,16 @@ Deno.test("supports regions mode and enforces hard row cap", async () => {
   const regResp = await handleCellSummariesRequest(
     regReq,
     async () => ({ cells: [], snapshotGeneratedAt: null, pipelineStatus: "unknown" }),
-    async () => ({ regions: [{ prefix: "tv2n", cell_count: 5 }], snapshotGeneratedAt: "2026-10-05T12:00:00Z" }),
+    async () => ({
+      regions: [{ prefix: "tv2n", cell_count: 1250, last_window_end: "2026-10-05T12:00:00Z" }],
+      snapshotGeneratedAt: "2026-10-05T12:00:00Z",
+    }),
   );
   assertEquals(regResp.status, 200);
   const regBody = await regResp.json();
   assertEquals(regBody.regions[0].prefix, "tv2n");
+  assertEquals(regBody.regions[0].cell_count, 1250);
+  assertEquals(regBody.data_as_of, "2026-10-05T12:00:00Z");
 
   const many = Array.from({ length: 250 }, (_, i) => ({
     ...SAMPLE_CELLS[0],
@@ -95,4 +104,31 @@ Deno.test("supports regions mode and enforces hard row cap", async () => {
   const capBody = await capResp.json();
   assertEquals(capBody.cells.length, 200);
   assertEquals(typeof capBody.next_cursor, "string");
+  assertEquals(capBody.next_after_cell_id, capBody.next_cursor);
+});
+
+Deno.test("enforces rate limiting with 429 and Retry-After", async () => {
+  resetCellSummariesRateLimitsForTest();
+  const req = new Request("https://netsense.local/functions/v1/cell-summaries?mode=regions", {
+    headers: { "x-forwarded-for": "198.51.100.10" },
+  });
+  const okResp = await handleCellSummariesRequest(
+    req,
+    async () => ({ cells: [], snapshotGeneratedAt: null, pipelineStatus: "unknown" }),
+    async () => ({ regions: [], snapshotGeneratedAt: null }),
+    [],
+    1,
+  );
+  assertEquals(okResp.status, 200);
+
+  const limitedResp = await handleCellSummariesRequest(
+    req,
+    async () => ({ cells: [], snapshotGeneratedAt: null, pipelineStatus: "unknown" }),
+    async () => ({ regions: [], snapshotGeneratedAt: null }),
+    [],
+    1,
+  );
+  assertEquals(limitedResp.status, 429);
+  assertEquals(typeof limitedResp.headers.get("Retry-After"), "string");
+  resetCellSummariesRateLimitsForTest();
 });

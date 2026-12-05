@@ -111,13 +111,78 @@ function getCorsHeaders(req: Request, allowedOrigins: string[]): Record<string, 
   return headers;
 }
 
+export async function defaultFetchReportCells(params: {
+  prefix: string;
+  periodDays: 7 | 30 | 90;
+}): Promise<{
+  cells: ConnectivityCellDto[];
+  snapshotGeneratedAt: string | null;
+}> {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!supabaseUrl || !anonKey) {
+    return { cells: [], snapshotGeneratedAt: null };
+  }
+  const base = supabaseUrl.replace(/\/+$/, "");
+  const headers = { apikey: anonKey, Authorization: `Bearer ${anonKey}`, Accept: "application/json" };
+  const q = new URLSearchParams();
+  q.set(
+    "select",
+    "cell_id,precision,network_type,operator_class,level,level_reason,evidence_strength,observation_count,window_count,period_start,period_end,last_window_end,rsrp_median,rsrq_median,sinr_median,drop_ratio,drop_ratio_lower_bound,rules_version,generated_at",
+  );
+  q.set("cell_id", `like.${params.prefix}*`);
+  q.set("order", "cell_id.asc");
+  q.set("limit", "500");
+
+  const [cellsResp, statusResp] = await Promise.all([
+    fetch(`${base}/rest/v1/connectivity_cell_levels?${q.toString()}`, { headers }),
+    fetch(`${base}/rest/v1/analytics_last_publication_v?select=last_successful_at`, { headers }),
+  ]);
+
+  const rawCells = cellsResp.ok
+    ? ((await cellsResp.json()) as Array<Omit<ConnectivityCellDto, "contract_version">>)
+    : [];
+  const cells: ConnectivityCellDto[] = rawCells.map((c) => ({
+    contract_version: "1.0" as const,
+    ...c,
+  }));
+
+  let snapshotGeneratedAt: string | null = null;
+  if (statusResp.ok) {
+    const statusRows = (await statusResp.json()) as Array<{ last_successful_at?: string | null }>;
+    snapshotGeneratedAt = statusRows[0]?.last_successful_at ?? null;
+  }
+  return { cells, snapshotGeneratedAt };
+}
+
+const reportRateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function checkReportRateLimit(req: Request, maxRequests = 60): number | null {
+  const key = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("origin") ||
+    "anonymous";
+  const now = Date.now();
+  const entry = reportRateBuckets.get(key);
+  if (!entry || now >= entry.resetAt) {
+    reportRateBuckets.set(key, { count: 1, resetAt: now + 60_000 });
+    return null;
+  }
+  entry.count += 1;
+  if (entry.count > maxRequests) {
+    return Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+  }
+  return null;
+}
+
 export function createGenerateReportHandler(deps: {
   fetchCells: FetchReportCellsFn;
   allowedOrigins?: string[];
   now?: () => string;
+  rateLimitMax?: number;
 }) {
-  const allowedOrigins = deps.allowedOrigins ?? ["*"];
+  const allowedOrigins = deps.allowedOrigins ?? [];
   const nowFn = deps.now ?? (() => new Date().toISOString());
+  const rateLimitMax = deps.rateLimitMax ?? 60;
 
   return async (req: Request): Promise<Response> => {
     const cors = getCorsHeaders(req, allowedOrigins);
@@ -128,6 +193,19 @@ export function createGenerateReportHandler(deps: {
       return new Response(JSON.stringify({ error: "Method not allowed" }), {
         status: 405,
         headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
+    }
+
+    const retryAfter = checkReportRateLimit(req, rateLimitMax);
+    if (retryAfter !== null) {
+      return new Response(JSON.stringify({ error: "Rate limit exceeded" }), {
+        status: 429,
+        headers: {
+          ...cors,
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+          "Retry-After": String(retryAfter),
+        },
       });
     }
 
@@ -161,4 +239,9 @@ export function createGenerateReportHandler(deps: {
       },
     });
   };
+}
+
+if (import.meta.main) {
+  const handler = createGenerateReportHandler({ fetchCells: defaultFetchReportCells });
+  Deno.serve((req: Request) => handler(req));
 }

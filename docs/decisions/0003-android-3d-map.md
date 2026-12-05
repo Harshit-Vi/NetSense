@@ -7,7 +7,7 @@
 ## Context
 
 NetSense needs an offline-first, low-end-device-friendly, zero-tracking spatial map in Android (`MAP-01`–`MAP-42`) that renders public `connectivity_cell_levels` aggregates (geohash-5, geohash-6, and geohash-7 cells) with:
-- Clear 4-state connectivity encoding (`good`, `fair`, `poor`, `unknown`) using color + hatch/dot pattern + elevation/label.
+- Clear 4-state connectivity encoding (`strong`, `moderate`, `weak`, `unknown`) using color + hatch/dot pattern + elevation/label.
 - Mixed-precision layering so coarse geohash-5/6 cells never clutter or obscure fine geohash-7 cells.
 - Zero third-party tile server or SDK telemetry requests, and minimal APK size overhead.
 - Automatic or user-selected 2D flat-grid fallback (`MAP-02`) for low-end devices or accessibility preferences.

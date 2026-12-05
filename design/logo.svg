@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="NetSense Cell-and-Bars Logo">
+  <rect width="128" height="128" rx="28" fill="#0D9488"/>
+  <polygon points="64,20 102,42 102,86 64,108 26,86 26,42" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/>
+  <rect x="44" y="66" width="8" height="18" rx="3" fill="#FFFFFF"/>
+  <rect x="60" y="54" width="8" height="30" rx="3" fill="#FFFFFF"/>
+  <rect x="76" y="42" width="8" height="42" rx="3" fill="#FFFFFF"/>
+</svg>

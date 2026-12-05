@@ -36,3 +36,35 @@ def test_android_localization_resources_present() -> None:
     hi_strings = ROOT / "android" / "app" / "src" / "main" / "res" / "values-hi" / "strings.xml"
     assert en_strings.exists() and en_strings.stat().st_size > 0
     assert hi_strings.exists() and hi_strings.stat().st_size > 0
+
+
+def test_design_tokens_match_android_and_dashboard() -> None:
+    tokens = json.loads((ROOT / "design" / "tokens.json").read_text(encoding="utf-8"))
+    colors_xml = (
+        ROOT / "android" / "app" / "src" / "main" / "res" / "values" / "colors.xml"
+    ).read_text(encoding="utf-8").lower()
+    index_css = (ROOT / "dashboard" / "src" / "index.css").read_text(encoding="utf-8").lower()
+
+    expected_pairs = [
+        tokens["colors"]["primary"],
+        tokens["colors"]["surface"],
+        tokens["colors"]["levels"]["strong"],
+        tokens["colors"]["levels"]["moderate"],
+        tokens["colors"]["levels"]["weak"],
+        tokens["colors"]["levels"]["unknown"],
+    ]
+    for hex_color in expected_pairs:
+        c = hex_color.lower()
+        assert c in colors_xml, f"Design token {c} missing from Android colors.xml"
+        assert c in index_css, f"Design token {c} missing from dashboard index.css"
+
+
+def test_android_network_security_config_disables_cleartext() -> None:
+    nsc = (
+        ROOT / "android" / "app" / "src" / "main" / "res" / "xml" / "network_security_config.xml"
+    ).read_text(encoding="utf-8")
+    manifest = (ROOT / "android" / "app" / "src" / "main" / "AndroidManifest.xml").read_text(
+        encoding="utf-8"
+    )
+    assert 'cleartextTrafficPermitted="false"' in nsc
+    assert 'android:networkSecurityConfig="@xml/network_security_config"' in manifest

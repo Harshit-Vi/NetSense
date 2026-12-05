@@ -1,6 +1,8 @@
 export type UiLocale = "en" | "hi";
 
 export interface UiDictionary {
+  reviewed: boolean;
+  label: string;
   title: string;
   glossaryHeading: string;
   glossaryBody: string;
@@ -12,6 +14,8 @@ export interface UiDictionary {
 
 export const UI_DICTIONARY: Record<UiLocale, UiDictionary> = {
   en: {
+    reviewed: true,
+    label: "English",
     title: "NetSense Connectivity Intelligence",
     glossaryHeading: "How to read this (Glossary)",
     glossaryBody:
@@ -24,6 +28,9 @@ export const UI_DICTIONARY: Record<UiLocale, UiDictionary> = {
     networkLabel: "Network",
   },
   hi: {
+    // OD-2: unreviewed locale is disabled in UI until human translation review is completed.
+    reviewed: false,
+    label: "हिन्दी",
     title: "नेटसेंस कनेक्टिविटी इंटेलिजेंस",
     glossaryHeading: "इसे कैसे पढ़ें (शब्दावली)",
     glossaryBody:

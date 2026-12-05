@@ -6,6 +6,7 @@
 - [ ] Hosted `pg_cron` 90-day purge (`netsense-purge-telemetry-90d`) verified active.
 - [ ] Hosted gateway IP and `User-Agent` logging disabled or capped to 7 days.
 - [ ] `dashboard/.env` has `VITE_DEMO_MODE=false` and no `service_role` key in browser bundle.
+- [ ] Android `targetSdk` verified against current Google Play target API policy (currently `34` in `android/app/build.gradle.kts`; bump to API `35` / Android 15 if required for new Play Console submissions).
 - [ ] Android release APK/AAB signed with owner-controlled keystore (outside git).
 - [ ] Physical Android device `batterystats`/Perfetto benchmark recorded vs fixed-rate baseline.
 - [ ] Database backup & non-production restore drill completed.

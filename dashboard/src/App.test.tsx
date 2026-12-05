@@ -3,10 +3,15 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import * as cellsApi from "./api/cells";
+import * as cellSummariesApi from "./api/cellSummaries";
 import * as copilotApi from "./api/copilot";
 import * as diagApi from "./api/diagnostics";
 import { EvidenceCopilot } from "./components/EvidenceCopilot";
-import { buildPublicAggregatesCsv } from "./components/GlossaryAndReportBar";
+import {
+  buildCsvFromCommunityReport,
+  buildPublicAggregatesCsv,
+} from "./components/GlossaryAndReportBar";
+import { UI_DICTIONARY } from "./i18n/dictionary";
 
 afterEach(() => {
   cleanup();
@@ -126,7 +131,7 @@ describe("App dashboard states", () => {
     expect(screen.getByText("Cell Diagnostics (1)")).toBeTruthy();
   });
 
-  it("toggles glossary, switches locale, filters by network, and builds CSV", async () => {
+  it("toggles glossary, gates unreviewed locales (OD-2), and builds report CSV", async () => {
     vi.spyOn(cellsApi, "fetchPublicCellStats").mockResolvedValue({
       data: cellsApi.DEMO_CELL_STATS,
       isDemoMode: true,
@@ -148,11 +153,68 @@ describe("App dashboard states", () => {
     fireEvent.click(screen.getByRole("button", { name: "How to read this (Glossary)" }));
     expect(screen.getByText(/k >= 10 distinct contributor sessions/)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "हिन्दी" }));
-    expect(screen.getByText("नेटसेंस कनेक्टिविटी इंटेलिजेंस")).toBeTruthy();
+    expect(UI_DICTIONARY.hi.reviewed).toBe(false);
+    expect(screen.queryByRole("button", { name: "हिन्दी" })).toBeNull();
 
     const csv = buildPublicAggregatesCsv(cellsApi.DEMO_CELL_STATS, diagApi.DEMO_DIAGNOSTICS, 30);
     expect(csv).toContain("coarse_cell_id,period_days,observation_count");
     expect(csv).toContain("tv2nz4y,30,");
+
+    const reportCsv = buildCsvFromCommunityReport({
+      contract_version: "1.0",
+      prefix: "tv2n",
+      period_days: 30,
+      generated_at: "2026-10-03T11:05:00Z",
+      data_as_of: "2026-10-03T11:05:00Z",
+      rules_version: "conn-rules-v1",
+      min_contributor_threshold: 10,
+      summary: {
+        total_cells: 2,
+        total_observations: 108,
+        level_counts: { strong: 1, moderate: 0, weak: 1, unknown: 0 },
+      },
+      caveats: ["k>=10"],
+      cells: cellSummariesApi.DEMO_CONNECTIVITY_LEVELS,
+    });
+    expect(reportCsv).toContain("cell_id,period_days,network_type,level");
+    expect(reportCsv).toContain("tv2nz4y,30,4g,strong");
+  });
+
+  it("renders 30-day ConnectivityLevelsPanel and filters malformed cell-summaries", async () => {
+    vi.spyOn(cellsApi, "fetchPublicCellStats").mockResolvedValue({
+      data: cellsApi.DEMO_CELL_STATS,
+      isDemoMode: true,
+      fetchedAt: "2026-10-03T12:00:00Z",
+      dataFreshnessAt: "2026-10-03T11:00:00Z",
+    });
+    vi.spyOn(diagApi, "fetchDiagnostics").mockResolvedValue({
+      data: diagApi.DEMO_DIAGNOSTICS,
+      isDemoMode: true,
+      fetchedAt: "2026-10-03T12:00:00Z",
+      dataFreshnessAt: "2026-10-03T11:05:00Z",
+    });
+    vi.spyOn(cellSummariesApi, "fetchConnectivityCellSummaries").mockResolvedValue({
+      cells: cellSummariesApi.DEMO_CONNECTIVITY_LEVELS,
+      dataAsOf: "2026-10-03T11:05:00Z",
+      pipelineStatus: "healthy",
+      isDemoMode: true,
+    });
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText("30-Day Connectivity Levels (2)")).toBeTruthy();
+    });
+    expect(screen.getByText(/Pipeline: healthy/)).toBeTruthy();
+
+    expect(
+      cellSummariesApi.isValidConnectivityCellSummary({
+        cell_id: "tv2nz4y",
+        precision: 7,
+        level: "strong",
+        evidence_strength: "high",
+        observation_count: 10,
+        window_count: 1,
+      }),
+    ).toBe(false);
   });
 });

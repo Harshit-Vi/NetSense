@@ -35,6 +35,75 @@ paths:
           description: Payload or batch size exceeds limits
         '429':
           description: Rate limit exceeded
+  /evidence-copilot:
+    post:
+      summary: Query evidence-grounded connectivity explanations (rule_based default; RAG behind COPILOT_MODE)
+      responses:
+        '200':
+          description: Grounded explanation or privacy refusal
+        '400':
+          description: Empty or invalid question
+        '429':
+          description: Per-origin rate limit exceeded
+  /cell-summaries:
+    get:
+      summary: Fetch public k>=10 connectivity cell summaries or server-side region counts (mode=regions)
+      parameters:
+        - in: query
+          name: mode
+          schema:
+            type: string
+            enum: [regions]
+        - in: query
+          name: prefix
+          schema:
+            type: string
+            pattern: '^[0-9b-hjkmnp-z]{4,5}$'
+        - in: query
+          name: network_type
+          schema:
+            type: string
+            enum: [unknown, 2g, 3g, 4g, 5g, wifi]
+        - in: query
+          name: after_cell_id
+          schema:
+            type: string
+            pattern: '^[0-9b-hjkmnp-z]{5,7}$'
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        '200':
+          description: Envelope matching schemas/connectivity_cell.schema.json with Cache-Control no-store
+        '400':
+          description: Invalid prefix, network_type, or cursor
+        '429':
+          description: Rate limit exceeded (with Retry-After)
+  /generate-report:
+    get:
+      summary: Generate deterministic rule-based community connectivity report over k>=10 aggregates
+      parameters:
+        - in: query
+          name: prefix
+          required: true
+          schema:
+            type: string
+            pattern: '^[0-9b-hjkmnp-z]{4,5}$'
+        - in: query
+          name: period_days
+          schema:
+            type: integer
+            enum: [7, 30, 90]
+      responses:
+        '200':
+          description: Deterministic report matching schemas/community_report.schema.json
+        '400':
+          description: Invalid prefix or period_days
+        '429':
+          description: Rate limit exceeded (with Retry-After)
 components:
   schemas:
     TelemetryEvent:

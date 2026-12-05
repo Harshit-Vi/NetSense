@@ -96,4 +96,21 @@ class MapTransformAndCacheTest {
         val text = MixedPrecisionLayering.humanReason("insufficient_evidence")
         assertTrue(text.contains("privacy", ignoreCase = true) || text.contains("observations", ignoreCase = true))
     }
+
+    @Test
+    fun responseParsersHandleEdgeAliasesNullRegionsAndMalformedCells() {
+        val regRaw = """{"contract_version":"1.0","snapshot_generated_at":"2026-12-06T00:00:00Z","regions":[{"prefix":"tu9k","cell_count":1250}]}"""
+        val regions = RegionsResponse.fromJsonString(regRaw)
+        assertEquals("2026-12-06T00:00:00Z", regions.dataAsOf)
+        assertEquals(1, regions.regions.size)
+        assertEquals(1250, regions.regions[0].cellCount)
+        assertEquals(null, regions.regions[0].lastWindowEnd)
+
+        val cellRaw = """{"contract_version":"1.0","snapshot_generated_at":"2026-12-06T00:00:00Z","next_cursor":"tu9k29q","cells":[{"cell_id":"BAD!","precision":7},{"cell_id":"tu9k29q","precision":7,"network_type":"4g","operator_class":"all","level":"strong","level_reason":"strong_signal","evidence_strength":"high","observation_count":60,"window_count":3,"period_start":"2026-11-06T00:00:00Z","period_end":"2026-12-06T00:00:00Z","last_window_end":"2026-12-06T00:00:00Z","rules_version":"conn-rules-v1","generated_at":"2026-12-06T00:01:00Z"}]}"""
+        val parsed = CellSummariesResponse.fromJsonString(cellRaw)
+        assertEquals("2026-12-06T00:00:00Z", parsed.dataAsOf)
+        assertEquals("tu9k29q", parsed.nextAfterCellId)
+        assertEquals(1, parsed.cells.size)
+        assertEquals("tu9k29q", parsed.cells[0].cellId)
+    }
 }

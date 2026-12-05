@@ -121,7 +121,7 @@ data class ConnectivityCellSummary(
 data class RegionSummary(
     val prefix: String,
     val cellCount: Int,
-    val lastWindowEnd: String
+    val lastWindowEnd: String? = null
 )
 
 data class CellSummariesResponse(
@@ -138,14 +138,24 @@ data class CellSummariesResponse(
     }.toString()
 
     companion object {
+        private val CELL_ID_REGEX = Regex("^[0-9b-hjkmnp-z]{5,7}$")
+
         fun fromJsonString(raw: String): CellSummariesResponse {
             val obj = Json.parseToJsonElement(raw).jsonObject
             val arr = obj["cells"]?.jsonArray ?: emptyList()
-            val list = arr.map { ConnectivityCellSummary.fromJsonObject(it.jsonObject) }
+            val list = arr.mapNotNull { el ->
+                runCatching { ConnectivityCellSummary.fromJsonObject(el.jsonObject) }
+                    .getOrNull()
+                    ?.takeIf { CELL_ID_REGEX.matches(it.cellId) && it.precision in 5..7 }
+            }
+            val dataAsOf = obj["data_as_of"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.contentOrNull
+                ?: obj["snapshot_generated_at"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.contentOrNull
+            val nextCursor = obj["next_after_cell_id"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.contentOrNull
+                ?: obj["next_cursor"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.contentOrNull
             return CellSummariesResponse(
                 contractVersion = obj["contract_version"]?.jsonPrimitive?.contentOrNull ?: "1.0",
-                dataAsOf = obj["data_as_of"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.contentOrNull,
-                nextAfterCellId = obj["next_after_cell_id"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.contentOrNull,
+                dataAsOf = dataAsOf,
+                nextAfterCellId = nextCursor,
                 cells = list
             )
         }
@@ -161,17 +171,24 @@ data class RegionsResponse(
         fun fromJsonString(raw: String): RegionsResponse {
             val obj = Json.parseToJsonElement(raw).jsonObject
             val arr = obj["regions"]?.jsonArray ?: emptyList()
-            val list = arr.map { item ->
-                val itemObj = item.jsonObject
-                RegionSummary(
-                    prefix = itemObj.getValue("prefix").jsonPrimitive.content,
-                    cellCount = itemObj.getValue("cell_count").jsonPrimitive.int,
-                    lastWindowEnd = itemObj.getValue("last_window_end").jsonPrimitive.content
-                )
+            val list = arr.mapNotNull { item ->
+                runCatching {
+                    val itemObj = item.jsonObject
+                    RegionSummary(
+                        prefix = itemObj.getValue("prefix").jsonPrimitive.content,
+                        cellCount = itemObj.getValue("cell_count").jsonPrimitive.int,
+                        lastWindowEnd = itemObj["last_window_end"]
+                            ?.takeUnless { it is JsonNull }
+                            ?.jsonPrimitive
+                            ?.contentOrNull
+                    )
+                }.getOrNull()
             }
+            val dataAsOf = obj["data_as_of"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.contentOrNull
+                ?: obj["snapshot_generated_at"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.contentOrNull
             return RegionsResponse(
                 mode = obj["mode"]?.jsonPrimitive?.contentOrNull ?: "regions",
-                dataAsOf = obj["data_as_of"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.contentOrNull,
+                dataAsOf = dataAsOf,
                 regions = list
             )
         }

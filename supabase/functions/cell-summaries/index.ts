@@ -24,6 +24,7 @@ export interface ConnectivityCellDto {
 export interface RegionSummaryDto {
   prefix: string;
   cell_count: number;
+  last_window_end: string | null;
 }
 
 export type FetchSummariesFn = (params: {
@@ -46,6 +47,30 @@ const PREFIX_REGEX = /^[0-9b-hjkmnp-z]{4,5}$/;
 const ALLOWED_NETWORKS = new Set(["unknown", "2g", "3g", "4g", "5g", "wifi"]);
 const ALLOWED_LEVELS = new Set(["weak", "moderate", "strong", "unknown"]);
 const MAX_LIMIT = 200;
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 120;
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+export function resetCellSummariesRateLimitsForTest() {
+  rateBuckets.clear();
+}
+
+function checkRateLimit(req: Request, maxRequests = RATE_LIMIT_MAX_REQUESTS): number | null {
+  const key = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    req.headers.get("origin") ||
+    "anonymous";
+  const now = Date.now();
+  const entry = rateBuckets.get(key);
+  if (!entry || now >= entry.resetAt) {
+    rateBuckets.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return null;
+  }
+  entry.count += 1;
+  if (entry.count > maxRequests) {
+    return Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+  }
+  return null;
+}
 
 function isValidCellRow(r: ConnectivityCellDto): boolean {
   if (!ALLOWED_LEVELS.has(r.level) || !ALLOWED_NETWORKS.has(r.network_type)) return false;
@@ -132,20 +157,22 @@ async function defaultFetchRegions(): Promise<{
   }
   const base = supabaseUrl.replace(/\/+$/, "");
   const headers = { apikey: anonKey, Authorization: `Bearer ${anonKey}`, Accept: "application/json" };
-  const resp = await fetch(`${base}/rest/v1/connectivity_cell_levels?select=cell_id&limit=1000`, {
-    headers,
-  });
-  if (!resp.ok) return { regions: [], snapshotGeneratedAt: null };
-  const rows = (await resp.json()) as Array<{ cell_id: string }>;
-  const counts = new Map<string, number>();
-  for (const r of rows) {
-    const p = r.cell_id.slice(0, 4);
-    counts.set(p, (counts.get(p) ?? 0) + 1);
+  const [viewResp, statusResp] = await Promise.all([
+    fetch(`${base}/rest/v1/connectivity_region_counts_v?select=prefix,cell_count,last_window_end&limit=500`, {
+      headers,
+    }),
+    fetch(`${base}/rest/v1/analytics_last_publication_v?select=last_successful_at`, { headers }),
+  ]);
+
+  let snapshotGeneratedAt: string | null = null;
+  if (statusResp.ok) {
+    const statusRows = (await statusResp.json()) as Array<{ last_successful_at?: string | null }>;
+    snapshotGeneratedAt = statusRows[0]?.last_successful_at ?? null;
   }
-  const regions = Array.from(counts.entries())
-    .map(([prefix, cell_count]) => ({ prefix, cell_count }))
-    .sort((a, b) => b.cell_count - a.cell_count);
-  return { regions, snapshotGeneratedAt: new Date().toISOString().replace(".000Z", "Z") };
+
+  if (!viewResp.ok) return { regions: [], snapshotGeneratedAt };
+  const regions = (await viewResp.json()) as RegionSummaryDto[];
+  return { regions, snapshotGeneratedAt };
 }
 
 export async function handleCellSummariesRequest(
@@ -153,6 +180,7 @@ export async function handleCellSummariesRequest(
   fetchSummaries: FetchSummariesFn = defaultFetchSummaries,
   fetchRegions: FetchRegionsFn = defaultFetchRegions,
   allowedOrigins: string[] = [],
+  rateLimitMax: number = RATE_LIMIT_MAX_REQUESTS,
 ): Promise<Response> {
   const corsHeaders = getCorsHeaders(req, allowedOrigins);
   if (req.method === "OPTIONS") {
@@ -162,11 +190,25 @@ export async function handleCellSummariesRequest(
     return Response.json({ error: "Method not allowed" }, { status: 405, headers: corsHeaders });
   }
 
+  const retryAfter = checkRateLimit(req, rateLimitMax);
+  if (retryAfter !== null) {
+    return Response.json(
+      { error: "Rate limit exceeded" },
+      { status: 429, headers: { ...corsHeaders, "Retry-After": String(retryAfter) } },
+    );
+  }
+
   const url = new URL(req.url);
   if (url.searchParams.get("mode") === "regions") {
     const reg = await fetchRegions();
     return Response.json(
-      { contract_version: "1.0", snapshot_generated_at: reg.snapshotGeneratedAt, regions: reg.regions },
+      {
+        contract_version: "1.0",
+        mode: "regions",
+        data_as_of: reg.snapshotGeneratedAt,
+        snapshot_generated_at: reg.snapshotGeneratedAt,
+        regions: reg.regions,
+      },
       { status: 200, headers: corsHeaders },
     );
   }
@@ -199,9 +241,11 @@ export async function handleCellSummariesRequest(
   return Response.json(
     {
       contract_version: "1.0",
+      data_as_of: data.snapshotGeneratedAt,
       snapshot_generated_at: data.snapshotGeneratedAt,
       pipeline_status: data.pipelineStatus,
       prefix,
+      next_after_cell_id: nextCursor,
       next_cursor: nextCursor,
       cells: validCells,
     },

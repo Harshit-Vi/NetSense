@@ -131,6 +131,59 @@ def run_golden_path(now_iso: str = "2026-10-03T12:00:00Z", db_url: str | None = 
     except Exception as exc:
         raise RuntimeError(f"[S10-FAILURE] failed: {exc}") from exc
 
+    # S11-CONNECTIVITY-LEVELS, S12-HISTORY-MERGE-SAFETY, S13-REPORT-CONTRACT
+    try:
+        assert len(summary["connectivity_levels"]) >= 1
+        lvl_schema = json.loads(
+            (REPO_ROOT / "schemas" / "connectivity_cell.schema.json").read_text(encoding="utf-8")
+        )
+        lvl_req = set(lvl_schema["required"])
+        for row in summary["connectivity_levels"]:
+            payload = {
+                "contract_version": "1.0",
+                **{k: v for k, v in row.items() if k != "explanation"},
+            }
+            assert lvl_req.issubset(payload.keys())
+        stages.append(
+            {
+                "stage": "S11-CONNECTIVITY-LEVELS",
+                "status": "pass",
+                "mode": "real",
+                "count": len(summary["connectivity_levels"]),
+            }
+        )
+
+        class _FailingHistorySink(_MemoryGoldenSink):
+            def fetch_public_cell_stats_window(self, since_iso: str) -> list[dict]:
+                raise RuntimeError("incomplete history")
+
+            def publish_atomic(
+                self,
+                stats_rows: list[dict],
+                diagnostic_rows: list[dict],
+                method: str,
+                model_version: str,
+                input_events: int,
+                levels_rows: list[dict] | None = None,
+            ) -> tuple[int, int]:
+                self.published_levels = list(levels_rows or [])
+                return len(stats_rows), len(diagnostic_rows)
+
+        fail_sink = _FailingHistorySink()
+        fail_summary = sync_diagnostics(events, client=fail_sink, dry_run=False)  # type: ignore[arg-type]
+        assert fail_summary["history_incomplete"] is True
+        assert fail_sink.published_levels == []
+        stages.append({"stage": "S12-HISTORY-MERGE-SAFETY", "status": "pass", "mode": "real"})
+
+        rpt_schema = json.loads(
+            (REPO_ROOT / "schemas" / "community_report.schema.json").read_text(encoding="utf-8")
+        )
+        required_rpt = {"contract_version", "prefix", "period_days", "summary", "caveats", "cells"}
+        assert required_rpt.issubset(set(rpt_schema["required"]))
+        stages.append({"stage": "S13-REPORT-CONTRACT", "status": "pass", "mode": "real"})
+    except Exception as exc:
+        raise RuntimeError(f"[S11-S13] failed: {exc}") from exc
+
     return {"now_iso": now_iso, "stages": stages}
 
 

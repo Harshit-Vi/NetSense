@@ -1,6 +1,41 @@
 import { useState } from "react";
+import { CommunityReportDto, fetchCommunityReport } from "../api/cellSummaries";
 import { UI_DICTIONARY, UiLocale } from "../i18n/dictionary";
 import { DiagnosticResult, PublicCellStat } from "../types";
+
+export function buildCsvFromCommunityReport(report: CommunityReportDto): string {
+  const header = [
+    "cell_id",
+    "period_days",
+    "network_type",
+    "level",
+    "level_reason",
+    "observation_count",
+    "window_count",
+    "rsrp_median",
+    "drop_ratio_lower_bound",
+    "rules_version",
+    "data_as_of",
+  ].join(",");
+
+  const rows = report.cells.map((c) =>
+    [
+      c.cell_id,
+      String(report.period_days),
+      c.network_type,
+      c.level,
+      c.level_reason,
+      String(c.observation_count),
+      String(c.window_count),
+      c.rsrp_median == null ? "" : String(c.rsrp_median),
+      c.drop_ratio_lower_bound == null ? "" : String(c.drop_ratio_lower_bound),
+      c.rules_version,
+      report.data_as_of ?? "",
+    ].join(","),
+  );
+
+  return [header, ...rows].join("\n");
+}
 
 export function buildPublicAggregatesCsv(
   stats: PublicCellStat[],
@@ -38,24 +73,35 @@ export function buildPublicAggregatesCsv(
 
 interface GlossaryAndReportBarProps {
   locale: UiLocale;
+  prefix: string;
   stats: PublicCellStat[];
   diagnostics: DiagnosticResult[];
-  periodDays: number;
+  periodDays: 7 | 30 | 90;
   dataFreshnessAt: string | null;
 }
 
 export function GlossaryAndReportBar({
   locale,
+  prefix,
   stats,
   diagnostics,
   periodDays,
   dataFreshnessAt,
 }: GlossaryAndReportBarProps) {
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
   const dict = UI_DICTIONARY[locale];
 
-  const handleExportCsv = () => {
-    const csv = buildPublicAggregatesCsv(stats, diagnostics, periodDays);
+  const handleExportCsv = async () => {
+    setExportStatus(null);
+    let csv: string;
+    try {
+      const report = await fetchCommunityReport(prefix, periodDays);
+      csv = buildCsvFromCommunityReport(report);
+    } catch {
+      csv = buildPublicAggregatesCsv(stats, diagnostics, periodDays);
+      setExportStatus("Exported local public aggregates (report endpoint unavailable).");
+    }
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -77,13 +123,14 @@ export function GlossaryAndReportBar({
         <button type="button" onClick={() => setGlossaryOpen((v) => !v)}>
           {dict.glossaryHeading}
         </button>
-        <button type="button" onClick={handleExportCsv}>
+        <button type="button" onClick={() => void handleExportCsv()}>
           {dict.exportCsv}
         </button>
         <button type="button" onClick={handlePrint}>
           {dict.printReport}
         </button>
       </div>
+      {exportStatus && <p className="muted">{exportStatus}</p>}
       {glossaryOpen && (
         <div className="glossary-panel">
           <p>{dict.glossaryBody}</p>

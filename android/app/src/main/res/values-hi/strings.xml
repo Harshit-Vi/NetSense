@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- DEC-9 scaffold: add only human-reviewed Hindi translations; falls back to English values/strings.xml. -->
+    <!-- OD-2: Hindi translation scaffold; populated only after human-reviewed translation sign-off.
+         Android automatically falls back to values/strings.xml (English) when keys are omitted here. -->
 </resources>
