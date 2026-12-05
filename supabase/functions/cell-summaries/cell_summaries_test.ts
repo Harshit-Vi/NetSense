@@ -1,0 +1,98 @@
+import { assertEquals } from "jsr:@std/assert@1.0.10";
+import { ConnectivityCellDto, handleCellSummariesRequest } from "./index.ts";
+
+const SAMPLE_CELLS: ConnectivityCellDto[] = [
+  {
+    contract_version: "1.0",
+    cell_id: "tv2nz4y",
+    precision: 7,
+    network_type: "4g",
+    operator_class: "",
+    level: "strong",
+    level_reason: "strong_signal",
+    evidence_strength: "high",
+    observation_count: 60,
+    window_count: 3,
+    period_start: "2026-09-05T12:00:00Z",
+    period_end: "2026-10-05T12:00:00Z",
+    last_window_end: "2026-10-01T03:00:00Z",
+    rsrp_median: -84,
+    rsrq_median: null,
+    sinr_median: 14,
+    drop_ratio: 0.02,
+    drop_ratio_lower_bound: 0.0035,
+    rules_version: "conn-rules-v1",
+    generated_at: "2026-10-05T12:00:00Z",
+  },
+  {
+    // Sub-threshold non-unknown row must be stripped by server filter
+    contract_version: "1.0",
+    cell_id: "tv2nz4z",
+    precision: 7,
+    network_type: "4g",
+    operator_class: "",
+    level: "weak",
+    level_reason: "weak_signal",
+    evidence_strength: "low",
+    observation_count: 10,
+    window_count: 1,
+    period_start: "2026-09-05T12:00:00Z",
+    period_end: "2026-10-05T12:00:00Z",
+    last_window_end: "2026-10-01T03:00:00Z",
+    rsrp_median: -115,
+    rsrq_median: null,
+    sinr_median: -3,
+    drop_ratio: 0.2,
+    drop_ratio_lower_bound: 0.05,
+    rules_version: "conn-rules-v1",
+    generated_at: "2026-10-05T12:00:00Z",
+  },
+];
+
+Deno.test("rejects invalid prefix and returns valid prefix envelope without sub-evidence rows", async () => {
+  const badReq = new Request("https://netsense.local/functions/v1/cell-summaries?prefix=bad!");
+  const badResp = await handleCellSummariesRequest(badReq);
+  assertEquals(badResp.status, 400);
+
+  const okReq = new Request("https://netsense.local/functions/v1/cell-summaries?prefix=tv2nz");
+  const okResp = await handleCellSummariesRequest(
+    okReq,
+    async () => ({
+      cells: SAMPLE_CELLS,
+      snapshotGeneratedAt: "2026-10-05T12:00:00Z",
+      pipelineStatus: "healthy",
+    }),
+  );
+  assertEquals(okResp.status, 200);
+  const body = await okResp.json();
+  assertEquals(body.contract_version, "1.0");
+  assertEquals(body.prefix, "tv2nz");
+  assertEquals(body.cells.length, 1);
+  assertEquals(body.cells[0].cell_id, "tv2nz4y");
+});
+
+Deno.test("supports regions mode and enforces hard row cap", async () => {
+  const regReq = new Request("https://netsense.local/functions/v1/cell-summaries?mode=regions");
+  const regResp = await handleCellSummariesRequest(
+    regReq,
+    async () => ({ cells: [], snapshotGeneratedAt: null, pipelineStatus: "unknown" }),
+    async () => ({ regions: [{ prefix: "tv2n", cell_count: 5 }], snapshotGeneratedAt: "2026-10-05T12:00:00Z" }),
+  );
+  assertEquals(regResp.status, 200);
+  const regBody = await regResp.json();
+  assertEquals(regBody.regions[0].prefix, "tv2n");
+
+  const many = Array.from({ length: 250 }, (_, i) => ({
+    ...SAMPLE_CELLS[0],
+    cell_id: `tv2n${String(i).padStart(3, "0").replace(/[ailo]/g, "b")}`.slice(0, 7),
+  }));
+  const capReq = new Request("https://netsense.local/functions/v1/cell-summaries?prefix=tv2n&limit=999");
+  const capResp = await handleCellSummariesRequest(capReq, async ({ limit }) => ({
+    cells: many.slice(0, limit),
+    snapshotGeneratedAt: "2026-10-05T12:00:00Z",
+    pipelineStatus: "healthy",
+  }));
+  const capBody = await capResp.json();
+  assertEquals(capBody.cells.length, 200);
+  assertEquals(typeof capBody.next_cursor, "string");
+});

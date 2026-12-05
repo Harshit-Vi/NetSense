@@ -168,6 +168,21 @@ begin
   if purged_count <> 0 then
     raise exception 'Check 9 failed: expected 0 purged fresh aggregate rows, got %', purged_count;
   end if;
+
+  -- 10: non-unknown connectivity_cell_levels row without evidence minimums must fail CHECK
+  begin
+    insert into public.connectivity_cell_levels (
+      cell_id, precision, network_type, operator_class, level, level_reason,
+      evidence_strength, observation_count, window_count, period_start, period_end,
+      last_window_end, rules_version
+    ) values (
+      'tv2nz4z', 7, '4g', '', 'strong', 'strong_signal', 'low', 10, 1,
+      '2026-09-05T12:00:00Z', '2026-10-05T12:00:00Z', '2026-10-01T03:00:00Z', 'conn-rules-v1'
+    );
+    raise exception 'Check 10 failed: sub-evidence non-unknown connectivity row accepted';
+  exception when check_violation then
+    null;
+  end;
 end
 $$;
 

@@ -22,12 +22,14 @@ class CollectionLoop(
     private val strategy: SamplingStrategy = SamplingStrategy.ADAPTIVE,
     private val fixedIntervalSeconds: Int = SamplerConfig().normalIntervalSeconds,
     private val maxPriorityEventsPerHour: Int = 12,
+    private val dropDebounceMs: Long = 10_000L,
 ) {
     private var running = false
     private var registered = false
     private var currentHourIndex: Long? = null
     private var priorityEventsInHour = 0
     private var nextScheduledDueMs: Long = 0L
+    private var lastDropEventMs: Long = -1L
 
     var lastDecision: SamplingDecision? = null
         private set
@@ -93,8 +95,18 @@ class CollectionLoop(
         }
         val now = clock()
         rolloverHourIfNeeded(now)
+        val nowMs = now.toEpochMilli()
+        if ((eventType == "no_service" || eventType == "network_loss") &&
+            lastDropEventMs >= 0L &&
+            (nowMs - lastDropEventMs) < dropDebounceMs
+        ) {
+            return null
+        }
         if (priorityEventsInHour >= maxPriorityEventsPerHour) {
             return null
+        }
+        if (eventType == "no_service" || eventType == "network_loss") {
+            lastDropEventMs = nowMs
         }
         priorityEventsInHour += 1
         wakeupCount += 1

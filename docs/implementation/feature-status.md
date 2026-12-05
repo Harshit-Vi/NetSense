@@ -34,3 +34,18 @@
 
 ## 3. Owner Decisions Pending Ratification (§5)
 - `D-1`–`D-4`, `D-6`–`D-8`, `D-9`–`D-15`: Implemented behind configuration defaults; awaiting explicit owner sign-off (`D-5` resolved to implement RAG behind `COPILOT_MODE=rule_based`).
+
+## 4. Antigravity Execution Spec v3 Phases (P0–P9) Status (§16 Vocabulary)
+
+> Last updated: 2026-12-05 | Vocabulary: `Implemented`, `Tested`, `Integrated`, `Device-verified`, `Deployed`, `Owner-reported`
+
+| Phase / Feature | Implemented | Tested (Automated) | Integrated | Device-verified / Deployed | Status |
+| :--- | :---: | :--- | :---: | :---: | :--- |
+| **P1**: Android Foundation, Flavors (`prod`/`demo`), Compose & R8 | Yes | Yes (`StateMachinesAndFlavorTest`) | Yes (`MainActivity`, `CollectionService`) | Gate G1 / Release signing pending | Integrated |
+| **P2**: Android Data Quality (`null` signal skip, `10s` drop debounce) | Yes | Yes (`DataQualityAndDebounceTest`) | Yes (`TelemetryCollector`, `CollectionLoop`) | Gate G1 physical radio pending | Integrated |
+| **P3**: Analytics Connectivity Levels (`conn-rules-v1`, `connectivity_cell_levels`) | Yes | Yes (`test_p3_connectivity_levels.py`) | Yes (`diagnostics.py` -> `upsert_connectivity_levels`) | Hosted DB migration & `pg_cron` pending | Integrated |
+| **P4**: Cell-Summary Public API (`cell-summaries`, `connectivity_cell.schema.json`) | Yes | Yes (`cell_summaries_test.ts`, `test_p4_cell_summary_contract.py`) | Yes (`CellSummariesRepository`, `dashboard/src/types.ts`) | Hosted Edge deploy pending | Integrated |
+| **P5**: Interactive 2.5D/2D Connectivity Map (`0003-android-3d-map.md`) | Yes | Yes (`MapTransformAndCacheTest`, `PrivacyTransformsTest`) | Yes (`ConnectivityMapScreen` in `MainActivity` NavHost) | Physical device UI & TalkBack check pending | Integrated |
+| **P6**: Android Insights, Inspector, Contribution, Settings & Share (`RPT-03`) | Yes | Yes (`InsightsSettingsAndShareTest`) | Yes (`NavHost` + `SamplingScheduler` constraints) | Physical device E2E pending | Integrated |
+| **P7**: Deterministic Community Reports (`generate-report`) & Dashboard (`DASH-10`–`31`, `RPT-02`) | Yes | Yes (`report_test.ts`, `App.test.tsx`) | Yes (`App.tsx`, `FilterBar`, `GlossaryAndReportBar`) | Hosted Edge & static web deploy pending | Integrated |
+| **P8–P9**: Cross-Cutting Gates (`XC-01`–`XC-08`) & CI Guardrails | Yes | Yes (`test_p8_cross_cutting_gates.py`, `android-ci.yml`, `edge-functions-ci.yml`) | Yes (`contract.lock.json` 4 schemas) | Remote CI & Docker DB run pending | Tested |

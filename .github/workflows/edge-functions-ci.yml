@@ -36,3 +36,17 @@ jobs:
           out=$(deno test --allow-env --allow-read)
           echo "$out"
           echo "$out" | grep -Eq "ok \| [1-9][0-9]* passed"
+      - name: Check and test cell-summaries
+        working-directory: supabase/functions/cell-summaries
+        run: |
+          deno check index.ts cell_summaries_test.ts
+          out=$(deno test --allow-env --allow-read)
+          echo "$out"
+          echo "$out" | grep -Eq "ok \| [1-9][0-9]* passed"
+      - name: Check and test generate-report
+        working-directory: supabase/functions/generate-report
+        run: |
+          deno check index.ts report_test.ts
+          out=$(deno test --allow-env --allow-read)
+          echo "$out"
+          echo "$out" | grep -Eq "ok \| [1-9][0-9]* passed"

@@ -1,0 +1,25 @@
+# Defaults pending owner ratification (DEC-5 / Appendix B); not a radio standard.
+rules_version: conn-rules-v1
+status: defaults_pending_ratification
+
+evidence:
+  min_windows: 3
+  min_observations: 45
+  max_age_days: 14
+  evaluation_period_days: 30
+  conflict_fraction_threshold: 0.30
+  drop_lower_bound_threshold: 0.10
+  drop_min_windows: 2
+  wilson_z: 1.96
+
+networks:
+  4g:
+    rsrp_dbm:
+      strong_min: -90.0
+      moderate_min: -100.0
+    sinr_db:
+      strong_min: 10.0
+      moderate_min: 0.0
+    rsrq_db:
+      strong_min: -10.0
+      moderate_min: -15.0

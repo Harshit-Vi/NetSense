@@ -30,6 +30,8 @@ class TelemetryCollector(
     private val clock: () -> Instant = { Instant.now() },
 ) {
     private val recentWindow = ArrayDeque<RadioSampleSnapshot>(10)
+    var skippedNoSignalCount: Int = 0
+        private set
 
     suspend fun collectObservation(
         hasPreciseLocationPermission: Boolean,
@@ -68,13 +70,18 @@ class TelemetryCollector(
         if (radio.isRadioIntentionallyDisabled && (eventType == "no_service" || eventType == "network_loss")) {
             return CollectionOutcome(null, null)
         }
+        val isWifi = networkType == "wifi"
+        // AND-11: do not emit signal_sample without at least one valid signal metric (rsrp, rssi, sinr).
+        if (eventType == "signal_sample" && (isWifi || (radio.rsrp == null && radio.rssi == null && radio.sinr == null))) {
+            skippedNoSignalCount += 1
+            return CollectionOutcome(null, null)
+        }
 
         val cellId = Geohash.encode(latitude, longitude, Geohash.DEFAULT_PRECISION)
         val now = clock()
         val timeBucket = TimeBucket.floorTo15MinutesUtc(now)
         val sessionId = sessionRotator.currentSessionId()
 
-        val isWifi = networkType == "wifi"
         val snapshot = RadioSampleSnapshot(
             rsrpDbm = if (isWifi) null else radio.rsrp,
             sinrDb = if (isWifi) null else radio.sinr,

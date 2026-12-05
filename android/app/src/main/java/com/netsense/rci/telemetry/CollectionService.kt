@@ -15,6 +15,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.netsense.rci.MainActivity
+import com.netsense.rci.R
 import com.netsense.rci.battery.ConsentStore
 import com.netsense.rci.battery.SharedPreferencesConsentStorage
 import com.netsense.rci.ml.AdaptiveSampler
@@ -33,28 +34,39 @@ import java.time.Duration
 
 /**
  * User-started foreground location service (D-14) running CollectionLoop.
- * Stops immediately on pause, consent withdrawal, permission revocation, or Stop action.
+ * Persists truthful CollectionStateStore transitions and heartbeats (AND-20..24).
  */
 class CollectionService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var loopJob: Job? = null
     private var collectionLoop: CollectionLoop? = null
+    private var stateStore: CollectionStateStore? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
-            stopCollectionAndSelf()
-            return START_NOT_STICKY
-        }
-
         val storage = SharedPreferencesConsentStorage(this)
+        val store = stateStore ?: CollectionStateStore(storage).also { stateStore = it }
         val consentStore = ConsentStore(storage)
-        if (!consentStore.isCollectionAllowed() || !hasPreciseLocation()) {
+
+        if (intent?.action == ACTION_STOP) {
+            store.markStopped(StopReason.USER_STOPPED)
             stopCollectionAndSelf()
             return START_NOT_STICKY
         }
 
+        if (!consentStore.isCollectionAllowed()) {
+            store.markPaused(if (consentStore.isPaused()) PauseReason.USER else PauseReason.CONSENT)
+            stopCollectionAndSelf()
+            return START_NOT_STICKY
+        }
+        if (!hasPreciseLocation()) {
+            store.markPermissionRequired("precise_location")
+            stopCollectionAndSelf()
+            return START_NOT_STICKY
+        }
+
+        store.beginStarting(consentAllowed = true, missingPermission = null)
         ensureNotificationChannel()
         val notification = buildNotification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -67,13 +79,14 @@ class CollectionService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
 
-        startLoopIfNeeded(storage, consentStore)
+        startLoopIfNeeded(storage, consentStore, store)
         return START_STICKY
     }
 
     private fun startLoopIfNeeded(
         storage: SharedPreferencesConsentStorage,
         consentStore: ConsentStore,
+        store: CollectionStateStore,
     ) {
         if (loopJob?.isActive == true) return
 
@@ -97,9 +110,7 @@ class CollectionService : Service() {
         collectionLoop = loop
 
         val radioListener = object : RadioEventListener {
-            override fun onSignalChanged() {
-                // Handled by scheduled tick cadence
-            }
+            override fun onSignalChanged() {}
 
             override fun onNetworkTransition() {
                 serviceScope.launch { loop.onPriorityEvent("network_transition") }
@@ -112,17 +123,26 @@ class CollectionService : Service() {
         }
 
         if (!loop.start(radioListener)) {
+            store.markStopped(StopReason.INTERRUPTED)
             stopCollectionAndSelf()
             return
         }
 
+        store.markCollecting()
         loopJob = serviceScope.launch {
             while (isActive && loop.isRunning()) {
-                if (!consentStore.isCollectionAllowed() || !hasPreciseLocation()) {
+                if (!consentStore.isCollectionAllowed()) {
+                    store.markPaused(if (consentStore.isPaused()) PauseReason.USER else PauseReason.CONSENT)
                     stopCollectionAndSelf()
                     break
                 }
-                loop.tick()
+                if (!hasPreciseLocation()) {
+                    store.markPermissionRequired("precise_location")
+                    stopCollectionAndSelf()
+                    break
+                }
+                val ev = loop.tick()
+                store.recordHeartbeat(sampleAtMs = if (ev != null) System.currentTimeMillis() else null)
                 val waitSec = loop.nextIntervalSeconds().coerceAtLeast(15)
                 delay(waitSec * 1000L)
             }
@@ -154,7 +174,7 @@ class CollectionService : Service() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "NetSense Passive Monitoring",
+            getString(R.string.notification_channel_name),
             NotificationManager.IMPORTANCE_LOW,
         )
         nm.createNotificationChannel(channel)
@@ -174,12 +194,12 @@ class CollectionService : Service() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("NetSense monitoring active")
-            .setContentText("Collecting privacy-reduced connectivity metrics")
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setContentTitle(getString(R.string.notification_title))
+            .setContentText(getString(R.string.notification_text))
+            .setSmallIcon(R.drawable.ic_notification_sync)
             .setOngoing(true)
             .setContentIntent(openIntent)
-            .addAction(0, "Stop", stopIntent)
+            .addAction(0, getString(R.string.notification_action_stop), stopIntent)
             .build()
     }
 

@@ -69,6 +69,8 @@ class PlatformRadioSource(private val context: Context) : RadioSource {
     private var latestSignal: SignalStrength? = null
     @Volatile
     private var lastTransport: String? = null
+    @Volatile
+    private var isOutOfService: Boolean = false
     private var callback31: Any? = null
     @Suppress("DEPRECATION")
     private var legacyListener: PhoneStateListener? = null
@@ -76,7 +78,8 @@ class PlatformRadioSource(private val context: Context) : RadioSource {
     override fun currentMeasurement(): RadioMeasurement =
         radioObserver.extractFromSignalStrength(latestSignal)
 
-    override fun currentTransportType(): String = networkObserver.currentTransportType()
+    override fun currentTransportType(): String =
+        if (isOutOfService) "unknown" else networkObserver.currentTransportType()
 
     override fun register(listener: RadioEventListener) {
         val tm = telephonyManager ?: return
@@ -134,9 +137,11 @@ class PlatformRadioSource(private val context: Context) : RadioSource {
         if (serviceState.state == ServiceState.STATE_OUT_OF_SERVICE ||
             serviceState.state == ServiceState.STATE_EMERGENCY_ONLY
         ) {
+            isOutOfService = true
             listener.onServiceLost(isNoService = serviceState.state == ServiceState.STATE_OUT_OF_SERVICE)
             return
         }
+        isOutOfService = false
         val current = networkObserver.currentTransportType()
         val prev = lastTransport
         lastTransport = current

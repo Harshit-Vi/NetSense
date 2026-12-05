@@ -5,6 +5,10 @@ interface FilterBarProps {
   onClassificationChange: (value: string) => void;
   selectedEvidenceSource: EvidenceSource | "all";
   onEvidenceSourceChange: (value: EvidenceSource | "all") => void;
+  periodDays?: 7 | 30 | 90;
+  onPeriodDaysChange?: (value: 7 | 30 | 90) => void;
+  networkType?: string;
+  onNetworkTypeChange?: (value: string) => void;
 }
 
 const CLASSIFICATIONS: Array<{ value: string; label: string }> = [
@@ -22,6 +26,10 @@ export function FilterBar({
   onClassificationChange,
   selectedEvidenceSource,
   onEvidenceSourceChange,
+  periodDays = 30,
+  onPeriodDaysChange,
+  networkType = "all",
+  onNetworkTypeChange,
 }: FilterBarProps) {
   return (
     <div className="filter-bar">
@@ -50,6 +58,39 @@ export function FilterBar({
           <option value="inferred_estimate">Inferred Estimate Only</option>
         </select>
       </label>
+
+      {onPeriodDaysChange && (
+        <label>
+          <span>Period</span>
+          <select
+            aria-label="Period"
+            value={String(periodDays)}
+            onChange={(e) => onPeriodDaysChange(Number(e.target.value) as 7 | 30 | 90)}
+          >
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
+        </label>
+      )}
+
+      {onNetworkTypeChange && (
+        <label>
+          <span>Network</span>
+          <select
+            aria-label="Network"
+            value={networkType}
+            onChange={(e) => onNetworkTypeChange(e.target.value)}
+          >
+            <option value="all">All Networks</option>
+            <option value="4g">4G</option>
+            <option value="5g">5G</option>
+            <option value="wifi">Wi-Fi</option>
+            <option value="3g">3G</option>
+            <option value="2g">2G</option>
+          </select>
+        </label>
+      )}
     </div>
   );
 }

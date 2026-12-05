@@ -1,0 +1,23 @@
+{
+  "contract_version": "1.0",
+  "cell_id": "tv2nz4y",
+  "precision": 7,
+  "network_type": "4g",
+  "operator_class": "",
+  "level": "strong",
+  "level_reason": "strong_signal",
+  "evidence_strength": "high",
+  "observation_count": 60,
+  "window_count": 3,
+  "period_start": "2026-09-05T12:00:00Z",
+  "period_end": "2026-10-05T12:00:00Z",
+  "last_window_end": "2026-10-01T03:00:00Z",
+  "rsrp_median": -84.0,
+  "rsrq_median": null,
+  "sinr_median": 14.0,
+  "drop_ratio": 0.02,
+  "drop_ratio_lower_bound": 0.0035,
+  "rules_version": "conn-rules-v1",
+  "generated_at": "2026-10-05T12:00:00Z",
+  "people_count": 12
+}

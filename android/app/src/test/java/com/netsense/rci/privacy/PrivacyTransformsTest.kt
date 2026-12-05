@@ -35,4 +35,20 @@ class PrivacyTransformsTest {
         assertNotEquals(first, second)
         assertTrue(Regex("^[A-Za-z0-9_-]{8,64}$").matches(second))
     }
+
+    @Test
+    fun decodeBoundsContainsEncodedCoordinatesAndMatchesPrecision() {
+        val lat = 26.8467
+        val lon = 80.9462
+        val cell7 = Geohash.encode(lat, lon, precision = 7)
+        val bounds7 = Geohash.decodeBounds(cell7)
+        assertTrue(lat in bounds7.latMin..bounds7.latMax)
+        assertTrue(lon in bounds7.lonMin..bounds7.lonMax)
+
+        val bounds5 = Geohash.decodeBounds(cell7.substring(0, 5))
+        assertTrue(bounds7.latMin >= bounds5.latMin && bounds7.latMax <= bounds5.latMax)
+        assertTrue(bounds7.lonMin >= bounds5.lonMin && bounds7.lonMax <= bounds5.lonMax)
+        assertEquals(0.0439453125, bounds5.latSpan, 1e-9)
+        assertEquals(0.0439453125, bounds5.lonSpan, 1e-9)
+    }
 }

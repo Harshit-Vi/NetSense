@@ -97,6 +97,9 @@ class UploadCoordinator(
                 // Both accepted/duplicate events and permanently rejected events are removed from queue.
                 queue.ackUploaded(allIds)
                 backoffStore?.putLongSync(KEY_NEXT_ATTEMPT_AT_MS, 0L)
+                backoffStore?.putLongSync(KEY_LAST_ACK_AT_MS, nowMs)
+                backoffStore?.putStringSync(KEY_LAST_OUTCOME, UploadOutcome.SUCCESS.name)
+                backoffStore?.putStringSync(KEY_LAST_ERROR_CODE, null)
                 UploadResult(
                     outcome = UploadOutcome.SUCCESS,
                     acknowledgedCount = allIds.size - rejectedIndices.size,
@@ -104,6 +107,8 @@ class UploadCoordinator(
                 )
             }
             response.statusCode in setOf(401, 403, 404) -> {
+                backoffStore?.putStringSync(KEY_LAST_OUTCOME, UploadOutcome.CONFIG_ERROR.name)
+                backoffStore?.putStringSync(KEY_LAST_ERROR_CODE, "http_${response.statusCode}")
                 UploadResult(
                     outcome = UploadOutcome.CONFIG_ERROR,
                     message = "Upload rejected with HTTP ${response.statusCode}",
@@ -126,6 +131,11 @@ class UploadCoordinator(
                 val jitter = random.nextLong(1L, 6L)
                 val delaySeconds = baseDelay + jitter
                 backoffStore?.putLongSync(KEY_NEXT_ATTEMPT_AT_MS, nowMs + delaySeconds * 1000L)
+                backoffStore?.putStringSync(KEY_LAST_OUTCOME, UploadOutcome.TRANSIENT_RETRY.name)
+                backoffStore?.putStringSync(
+                    KEY_LAST_ERROR_CODE,
+                    if (response.statusCode == 429) "rate_limited" else "transient_${response.statusCode}",
+                )
                 UploadResult(
                     outcome = UploadOutcome.TRANSIENT_RETRY,
                     backoffDelaySeconds = delaySeconds,
@@ -142,6 +152,9 @@ class UploadCoordinator(
 
     companion object {
         const val KEY_NEXT_ATTEMPT_AT_MS = "next_upload_attempt_at_ms"
+        const val KEY_LAST_ACK_AT_MS = "last_upload_ack_at_ms"
+        const val KEY_LAST_OUTCOME = "last_upload_outcome"
+        const val KEY_LAST_ERROR_CODE = "last_upload_error_code"
 
         fun parseRejectedIndices(responseBody: String): Set<Int> {
             if (responseBody.isBlank()) return emptySet()

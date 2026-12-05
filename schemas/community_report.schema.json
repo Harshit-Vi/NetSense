@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://netsense.local/schemas/community_report.schema.json",
+  "title": "CommunityConnectivityReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "prefix",
+    "period_days",
+    "generated_at",
+    "data_as_of",
+    "rules_version",
+    "min_contributor_threshold",
+    "summary",
+    "caveats",
+    "cells"
+  ],
+  "properties": {
+    "contract_version": { "type": "string", "const": "1.0" },
+    "prefix": { "type": "string", "pattern": "^[0-9b-hjkmnp-z]{4,5}$" },
+    "period_days": { "type": "integer", "enum": [7, 30, 90] },
+    "generated_at": { "type": "string", "format": "date-time" },
+    "data_as_of": { "type": ["string", "null"], "format": "date-time" },
+    "rules_version": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "min_contributor_threshold": { "type": "integer", "minimum": 10 },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total_cells", "total_observations", "level_counts", "weak_cells"],
+      "properties": {
+        "total_cells": { "type": "integer", "minimum": 0 },
+        "total_observations": { "type": "integer", "minimum": 0 },
+        "level_counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["strong", "moderate", "weak", "unknown"],
+          "properties": {
+            "strong": { "type": "integer", "minimum": 0 },
+            "moderate": { "type": "integer", "minimum": 0 },
+            "weak": { "type": "integer", "minimum": 0 },
+            "unknown": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "weak_cells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cell_id", "network_type", "level_reason", "observation_count"],
+            "properties": {
+              "cell_id": { "type": "string", "pattern": "^[0-9b-hjkmnp-z]{5,7}$" },
+              "network_type": { "type": "string", "enum": ["unknown", "2g", "3g", "4g", "5g", "wifi"] },
+              "level_reason": { "type": "string", "minLength": 1, "maxLength": 64 },
+              "observation_count": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "caveats": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "cells": {
+      "type": "array",
+      "items": { "$ref": "connectivity_cell.schema.json" }
+    }
+  }
+}

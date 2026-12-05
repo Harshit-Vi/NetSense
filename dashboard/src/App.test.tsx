@@ -6,6 +6,7 @@ import * as cellsApi from "./api/cells";
 import * as copilotApi from "./api/copilot";
 import * as diagApi from "./api/diagnostics";
 import { EvidenceCopilot } from "./components/EvidenceCopilot";
+import { buildPublicAggregatesCsv } from "./components/GlossaryAndReportBar";
 
 afterEach(() => {
   cleanup();
@@ -123,5 +124,35 @@ describe("App dashboard states", () => {
     const select = screen.getByLabelText("Root Cause") as HTMLSelectElement;
     fireEvent.change(select, { target: { value: "coverage_dead_zone" } });
     expect(screen.getByText("Cell Diagnostics (1)")).toBeTruthy();
+  });
+
+  it("toggles glossary, switches locale, filters by network, and builds CSV", async () => {
+    vi.spyOn(cellsApi, "fetchPublicCellStats").mockResolvedValue({
+      data: cellsApi.DEMO_CELL_STATS,
+      isDemoMode: true,
+      fetchedAt: "2026-10-03T12:00:00Z",
+      dataFreshnessAt: "2026-10-03T11:00:00Z",
+    });
+    vi.spyOn(diagApi, "fetchDiagnostics").mockResolvedValue({
+      data: diagApi.DEMO_DIAGNOSTICS,
+      isDemoMode: true,
+      fetchedAt: "2026-10-03T12:00:00Z",
+      dataFreshnessAt: "2026-10-03T11:05:00Z",
+    });
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText("Explicit Demo Mode")).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "How to read this (Glossary)" }));
+    expect(screen.getByText(/k >= 10 distinct contributor sessions/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "हिन्दी" }));
+    expect(screen.getByText("नेटसेंस कनेक्टिविटी इंटेलिजेंस")).toBeTruthy();
+
+    const csv = buildPublicAggregatesCsv(cellsApi.DEMO_CELL_STATS, diagApi.DEMO_DIAGNOSTICS, 30);
+    expect(csv).toContain("coarse_cell_id,period_days,observation_count");
+    expect(csv).toContain("tv2nz4y,30,");
   });
 });

@@ -21,3 +21,8 @@ def load_thresholds() -> dict:
 def load_rules() -> dict:
     """Load deterministic root-cause classification rules."""
     return load_yaml_config("rules.yaml")
+
+
+def load_connectivity_rules() -> dict:
+    """Load versioned connectivity-level classification rules (Appendix B defaults)."""
+    return load_yaml_config("connectivity_rules.yaml")

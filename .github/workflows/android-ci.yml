@@ -26,8 +26,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Run Android Unit Tests
+      - name: Verify prod flavor has no demo fixtures and string resources exist
+        run: |
+          if grep -rn "DEMO DATA" android/app/src/prod/; then
+            echo "ERROR: DEMO DATA found in prod source set"
+            exit 1
+          fi
+          test -s android/app/src/main/res/values/strings.xml
+          test -s android/app/src/main/res/values-hi/strings.xml
+      - name: Run Android Unit Tests and Prod Release Build
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew test assembleDebug --no-daemon
+          ./gradlew testProdDebugUnitTest testDemoDebugUnitTest assembleProdDebug assembleProdRelease --no-daemon

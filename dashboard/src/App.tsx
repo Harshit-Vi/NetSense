@@ -10,6 +10,8 @@ import { DiagnosticPanel } from "./components/DiagnosticPanel";
 import { EvidenceCopilot } from "./components/EvidenceCopilot";
 import { EvidenceLegend } from "./components/EvidenceLegend";
 import { FilterBar } from "./components/FilterBar";
+import { GlossaryAndReportBar } from "./components/GlossaryAndReportBar";
+import { UI_DICTIONARY, UiLocale } from "./i18n/dictionary";
 import { CellMap } from "./map/CellMap";
 import { DiagnosticResult, EvidenceSource, PublicCellStat } from "./types";
 
@@ -27,6 +29,9 @@ export function App() {
   const [selectedCellId, setSelectedCellId] = useState<string | null>(null);
   const [classificationFilter, setClassificationFilter] = useState<string>("all");
   const [evidenceFilter, setEvidenceFilter] = useState<EvidenceSource | "all">("all");
+  const [periodDays, setPeriodDays] = useState<7 | 30 | 90>(30);
+  const [networkTypeFilter, setNetworkTypeFilter] = useState<string>("all");
+  const [locale, setLocale] = useState<UiLocale>("en");
 
   const loadData = useCallback(async () => {
     setStatus("loading");
@@ -63,8 +68,28 @@ export function App() {
     return !Number.isNaN(ms) && Date.now() - ms > STALE_DATA_AGE_MS;
   }, [dataFreshnessAt, isDemoMode]);
 
+  const filteredStats = useMemo(() => {
+    const cutoffMs = Date.now() - periodDays * 24 * 60 * 60 * 1000;
+    return stats.filter((s) => {
+      if (networkTypeFilter !== "all" && s.network_type !== networkTypeFilter) {
+        return false;
+      }
+      if (s.window_end && !isDemoMode) {
+        const ts = Date.parse(s.window_end);
+        if (!Number.isNaN(ts) && ts < cutoffMs) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [stats, periodDays, networkTypeFilter, isDemoMode]);
+
   const filteredDiagnostics = useMemo(() => {
+    const allowedCells = new Set(filteredStats.map((s) => s.coarse_cell_id));
     return diagnostics.filter((d) => {
+      if (stats.length > 0 && !allowedCells.has(d.coarse_cell_id)) {
+        return false;
+      }
       if (classificationFilter !== "all" && d.classification !== classificationFilter) {
         return false;
       }
@@ -73,7 +98,7 @@ export function App() {
       }
       return true;
     });
-  }, [diagnostics, classificationFilter, evidenceFilter]);
+  }, [diagnostics, filteredStats, stats.length, classificationFilter, evidenceFilter]);
 
   const selectedDiag =
     filteredDiagnostics.find((d) => d.coarse_cell_id === selectedCellId) ??
@@ -87,7 +112,7 @@ export function App() {
     <div className="app-shell">
       <header className="top-bar">
         <div>
-          <h1>NetSense Connectivity Intelligence</h1>
+          <h1>{UI_DICTIONARY[locale].title}</h1>
           <p className="muted">
             Privacy-preserving rural mobile diagnostics (k &ge; 10 rotating sessions, not unique
             people)
@@ -95,23 +120,31 @@ export function App() {
             {fetchedAt ? ` · Fetched: ${fetchedAt}` : ""}
           </p>
         </div>
-        <span
-          className={`mode-pill ${
-            status === "error" || status === "config_error"
-              ? "error"
-              : isDemoMode
-                ? "demo"
-                : "live"
-          }`}
-        >
-          {status === "config_error"
-            ? "Configuration Error"
-            : status === "error"
-              ? "Live API Error"
-              : isDemoMode
-                ? "Explicit Demo Mode"
-                : "Live Supabase Aggregates"}
-        </span>
+        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={() => setLocale((prev) => (prev === "en" ? "hi" : "en"))}
+          >
+            {locale === "en" ? "हिन्दी" : "English"}
+          </button>
+          <span
+            className={`mode-pill ${
+              status === "error" || status === "config_error"
+                ? "error"
+                : isDemoMode
+                  ? "demo"
+                  : "live"
+            }`}
+          >
+            {status === "config_error"
+              ? "Configuration Error"
+              : status === "error"
+                ? "Live API Error"
+                : isDemoMode
+                  ? "Explicit Demo Mode"
+                  : "Live Supabase Aggregates"}
+          </span>
+        </div>
       </header>
 
       {status === "loading" && (
@@ -152,6 +185,17 @@ export function App() {
         onClassificationChange={setClassificationFilter}
         selectedEvidenceSource={evidenceFilter}
         onEvidenceSourceChange={setEvidenceFilter}
+        periodDays={periodDays}
+        onPeriodDaysChange={setPeriodDays}
+        networkType={networkTypeFilter}
+        onNetworkTypeChange={setNetworkTypeFilter}
+      />
+      <GlossaryAndReportBar
+        locale={locale}
+        stats={filteredStats}
+        diagnostics={filteredDiagnostics}
+        periodDays={periodDays}
+        dataFreshnessAt={dataFreshnessAt}
       />
       <EvidenceLegend />
 

@@ -9,12 +9,13 @@
    - `supabase functions deploy evidence-copilot --yes`
 4. Verify RLS & purge function: run [verify_deployment_privacy.sql](../../supabase/scripts/verify_deployment_privacy.sql) and confirm `pg_cron` job `netsense-purge-telemetry-90d` is active in the Supabase Dashboard.
 
-## 2. Analytics Worker Container
+## 2. Analytics Worker Container & Hourly Refresh (DEC-10)
 Build and dry-run locally (pass `.env` at runtime, never bake secrets into the image):
 ```bash
 docker build -f analytics/Dockerfile -t netsense-analytics:latest .
 docker run --rm --env-file .env netsense-analytics:latest --dry-run
 ```
+For production refresh, schedule the container **hourly** (matching 60-minute UTC windows) via your host scheduler (e.g. Cloud Scheduler, cron, or Kubernetes CronJob) and alert if `analytics_last_publication_v.last_successful_at` ages beyond 2 hours.
 
 ## 3. Web Dashboard
 Configure `dashboard/.env` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DEMO_MODE=false`), then run:

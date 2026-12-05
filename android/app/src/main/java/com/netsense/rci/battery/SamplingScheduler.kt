@@ -4,11 +4,14 @@ import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.netsense.rci.BuildConfig
+import com.netsense.rci.settings.SettingsStore
 import com.netsense.rci.telemetry.BatchUploader
 import java.util.concurrent.TimeUnit
 
@@ -18,10 +21,16 @@ import java.util.concurrent.TimeUnit
  */
 object SamplingScheduler {
     private const val UPLOAD_WORK_NAME = "netsense_batch_upload"
+    private const val MANUAL_SYNC_WORK_NAME = "netsense_manual_sync"
 
-    fun schedulePeriodicUploads(context: Context) {
+    fun schedulePeriodicUploads(
+        context: Context,
+        wifiOnly: Boolean = false,
+        chargingOnly: Boolean = false,
+    ) {
         val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
+            .setRequiresCharging(chargingOnly)
             .setRequiresBatteryNotLow(true)
             .build()
 
@@ -41,6 +50,28 @@ object SamplingScheduler {
             ExistingPeriodicWorkPolicy.UPDATE,
             request,
         )
+    }
+
+    fun triggerImmediateSync(context: Context, settingsStore: SettingsStore): Boolean {
+        if (!settingsStore.recordManualSyncAttempt()) return false
+        val settings = settingsStore.load()
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(if (settings.uploadWifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
+            .build()
+        val inputData = workDataOf(
+            BatchUploader.KEY_INGEST_URL to BuildConfig.INGEST_URL,
+            BatchUploader.KEY_SUPABASE_ANON_KEY to BuildConfig.SUPABASE_ANON_KEY,
+        )
+        val request = OneTimeWorkRequestBuilder<BatchUploader>()
+            .setConstraints(constraints)
+            .setInputData(inputData)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            MANUAL_SYNC_WORK_NAME,
+            ExistingWorkPolicy.KEEP,
+            request,
+        )
+        return true
     }
 
     fun cancelUploads(context: Context) {

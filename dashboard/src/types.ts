@@ -74,3 +74,28 @@ export interface CopilotResponse {
   stale_warning?: boolean;
   privacy_guardrail: string;
 }
+
+export type ConnectivityLevel = "weak" | "moderate" | "strong" | "unknown";
+
+export interface ConnectivityCellSummary {
+  contract_version: "1.0";
+  cell_id: string;
+  precision: 5 | 6 | 7;
+  network_type: string;
+  operator_class: string;
+  level: ConnectivityLevel;
+  level_reason: string;
+  evidence_strength: EvidenceStrength;
+  observation_count: number;
+  window_count: number;
+  period_start: string;
+  period_end: string;
+  last_window_end: string;
+  rsrp_median: number | null;
+  rsrq_median: number | null;
+  sinr_median: number | null;
+  drop_ratio: number | null;
+  drop_ratio_lower_bound: number | null;
+  rules_version: string;
+  generated_at: string;
+}

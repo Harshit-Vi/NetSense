@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import diagnosticSchema from "../../../schemas/diagnostic_result.schema.json";
+import connectivityCellSchema from "../../../schemas/connectivity_cell.schema.json";
+import validConnectivityCell from "../../../schemas/examples/connectivity_cell/valid_connectivity_cell.json";
 import e2eDiagnostics from "../../../schemas/examples/generated/e2e_diagnostics.json";
 import { isValidDiagnosticResult } from "./validators";
 import { isExplicitDemoMode, validateLiveEnvConfig } from "../config";
@@ -93,5 +95,12 @@ describe("dashboard config, runtime guards, and schema parity", () => {
     const rows = e2eDiagnostics as unknown[];
     expect(rows.length).toBeGreaterThanOrEqual(5);
     expect(rows.every((row) => isValidDiagnosticResult(row))).toBe(true);
+  });
+
+  it("aligns valid_connectivity_cell.json with connectivity_cell.schema.json required fields", () => {
+    const schema = connectivityCellSchema as { required: string[] };
+    for (const reqField of schema.required) {
+      expect(validConnectivityCell).toHaveProperty(reqField);
+    }
   });
 });

@@ -30,6 +30,10 @@ data/raw/
 *.h5
 *.sqlite
 *.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.workdb
 
 # Generated ML model artifacts
 analytics/models/**/*.pkl

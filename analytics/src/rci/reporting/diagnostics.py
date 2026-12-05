@@ -14,6 +14,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from rci.config.loader import load_thresholds
+from rci.evidence.connectivity_levels import compute_connectivity_levels_from_stats
 from rci.evidence.pipeline import run_diagnostic_pipeline
 from rci.features.engineering import extract_cell_features
 from rci.preprocessing.aggregation import (
@@ -175,6 +176,19 @@ class SupabaseRestClient:
         )
         return len(rows)
 
+    def upsert_connectivity_levels(self, rows: list[dict]) -> int:
+        if not rows:
+            return 0
+        on_conflict = "cell_id,precision,network_type,operator_class"
+        payload = [{k: v for k, v in r.items() if k != "explanation"} for r in rows]
+        self._request(
+            "POST",
+            f"/rest/v1/connectivity_cell_levels?on_conflict={on_conflict}",
+            payload=payload,
+            extra_headers={"Prefer": "resolution=merge-duplicates,return=minimal"},
+        )
+        return len(rows)
+
     def publish_atomic(
         self,
         stats_rows: list[dict],
@@ -327,6 +341,8 @@ def sync_diagnostics(
     else:
         diagnostic_rows = run_diagnostic_pipeline(valid_events)
 
+    connectivity_levels = compute_connectivity_levels_from_stats(public_stats_rows)
+
     min_retract_events = int(privacy_cfg.get("min_events_for_retraction", 15))
     max_retract_fraction = float(privacy_cfg.get("max_retract_fraction", 0.5))
     active_diag_ids = {r["diagnostic_id"] for r in diagnostic_rows}
@@ -388,6 +404,8 @@ def sync_diagnostics(
             else:
                 persisted_stats = client.upsert_public_cell_stats(public_stats_rows)
                 persisted_diags = client.upsert_diagnostics(diagnostic_rows)
+                if hasattr(client, "upsert_connectivity_levels"):
+                    client.upsert_connectivity_levels(connectivity_levels)
                 if hasattr(client, "record_analytics_run"):
                     client.record_analytics_run(
                         {
@@ -469,6 +487,7 @@ def sync_diagnostics(
         "would_retract_count": would_retract_count,
         "public_cell_stats": public_stats_rows,
         "diagnostics": diagnostic_rows,
+        "connectivity_levels": connectivity_levels,
     }
 
 

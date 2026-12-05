@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NetSense</string>
+    <string name="consent_disclosure">Collects coarse 7-char geohash cells (requires precise location on-device), 15-min UTC time buckets, and passive radio quality only after explicit consent. Never collects raw GPS, contacts, or IMEI/IMSI. Because uploaded events use rotating pseudonymous session IDs, already-uploaded rows cannot be retroactively deleted.</string>
+    <string name="consent_toggle_label">Enable privacy-preserving passive monitoring</string>
+    <string name="action_start_collection">Start Collection</string>
+    <string name="action_stop_collection">Stop Collection</string>
+    <string name="action_pause_collection">Pause Collection</string>
+    <string name="action_resume_collection">Resume Collection</string>
+    <string name="action_withdraw_consent">Withdraw Consent &amp; Delete Local Queue</string>
+    <string name="action_grant_permissions">Grant Required Permissions</string>
+    <string name="action_open_settings">Open App Settings</string>
+
+    <string name="notification_channel_name">NetSense Passive Monitoring</string>
+    <string name="notification_title">NetSense monitoring active</string>
+    <string name="notification_text">Collecting privacy-reduced connectivity metrics</string>
+    <string name="notification_action_stop">Stop</string>
+
+    <string name="rationale_location">NetSense requires precise location on-device solely to compute a 7-character geohash cell (~150 m) and read cellular radio signal metrics. Raw latitude and longitude are never stored or uploaded.</string>
+    <string name="rationale_notifications">Notification permission lets Android display the persistent monitoring status and Stop control while collection is active.</string>
+    <string name="rationale_phone_state">Phone-state permission allows NetSense to read cellular generation (2G/3G/4G/5G) without collecting any device or subscriber identifiers.</string>
+
+    <string name="status_collection_stopped_never">Collection stopped (never started)</string>
+    <string name="status_collection_stopped_user">Collection stopped by user</string>
+    <string name="status_collection_stopped_interrupted">Collection stopped after restart or interruption — tap Start to resume</string>
+    <string name="status_collection_starting">Starting foreground collection…</string>
+    <string name="status_collection_collecting">Collecting passive radio metrics</string>
+    <string name="status_collection_paused">Collection paused</string>
+    <string name="status_collection_permission_required">Permission required: %1$s</string>
+    <string name="status_collection_error">Collection error (%1$s)</string>
+
+    <string name="status_upload_idle">Upload idle</string>
+    <string name="status_upload_waiting_network">Waiting for network connection</string>
+    <string name="status_upload_queued">Queued %1$d event(s) (oldest %2$d min)</string>
+    <string name="status_upload_uploading">Uploading batch…</string>
+    <string name="status_upload_synced">Synced (all queued batches acknowledged)</string>
+    <string name="status_upload_error">Upload error (%1$s) — retry scheduled</string>
+    <string name="status_upload_config_error">Upload endpoint or anon key not configured</string>
+</resources>
