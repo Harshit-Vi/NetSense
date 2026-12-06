@@ -1,12 +1,16 @@
 :root {
-  --ns-primary: #0d9488;
-  --ns-surface: #f8fafc;
+  --ns-primary: #168c89;
+  --ns-navy: #071827;
+  --ns-slate: #142b3b;
+  --ns-cyan: #36b7c5;
+  --ns-green: #23865a;
+  --ns-surface: #e8f0f2;
   --ns-level-strong: #059669;
   --ns-level-moderate: #d97706;
   --ns-level-weak: #dc2626;
   --ns-level-unknown: #64748b;
   font-family: Inter, system-ui, -apple-system, sans-serif;
-  color: #0f172a;
+  color: var(--ns-navy);
   background: var(--ns-surface);
 }
 

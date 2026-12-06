@@ -47,6 +47,10 @@ def test_design_tokens_match_android_and_dashboard() -> None:
 
     expected_pairs = [
         tokens["colors"]["primary"],
+        tokens["colors"]["midnightNavy"],
+        tokens["colors"]["deepSlate"],
+        tokens["colors"]["signalCyan"],
+        tokens["colors"]["forestGreen"],
         tokens["colors"]["surface"],
         tokens["colors"]["levels"]["strong"],
         tokens["colors"]["levels"]["moderate"],
@@ -57,6 +61,7 @@ def test_design_tokens_match_android_and_dashboard() -> None:
         c = hex_color.lower()
         assert c in colors_xml, f"Design token {c} missing from Android colors.xml"
         assert c in index_css, f"Design token {c} missing from dashboard index.css"
+    assert (ROOT / "assets" / "netsense-approved-app-icon.jpg").exists()
 
 
 def test_android_network_security_config_disables_cleartext() -> None:

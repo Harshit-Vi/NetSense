@@ -1,11 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Neutral placeholder vector foreground until owner-approved NetSense logo is supplied (AND-02). -->
+<!-- Vector adaptive icon foreground matching approved Terrain N icon reference (assets/netsense-approved-app-icon.jpg). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Terrain N letterform -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M34,74h40V34L34,74z M68,68h-8V52l8,-8V68z" />
+        android:pathData="M36,68 V42 C36,39 40,38 42,41 L64,62 V42"
+        android:strokeWidth="8"
+        android:strokeColor="#071827"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Signal arcs -->
+    <path
+        android:pathData="M65,33 A9,9 0 0,1 74,42"
+        android:strokeWidth="3.2"
+        android:strokeColor="#23865A"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M65,27 A15,15 0 0,1 80,42"
+        android:strokeWidth="3.2"
+        android:strokeColor="#168C89"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M65,21 A21,21 0 0,1 86,42"
+        android:strokeWidth="3.2"
+        android:strokeColor="#36B7C5"
+        android:strokeLineCap="round" />
+    <!-- Layered terrain waves -->
+    <path
+        android:fillColor="#23865A"
+        android:pathData="M18,74 C34,62 52,72 70,65 C80,61 86,65 90,69 L90,90 L18,90 Z" />
+    <path
+        android:fillColor="#168C89"
+        android:pathData="M18,80 C36,70 56,79 75,71 C83,68 87,72 90,76 L90,90 L18,90 Z" />
+    <path
+        android:fillColor="#142B3B"
+        android:pathData="M18,85 C40,78 62,86 90,78 L90,90 L18,90 Z" />
 </vector>
