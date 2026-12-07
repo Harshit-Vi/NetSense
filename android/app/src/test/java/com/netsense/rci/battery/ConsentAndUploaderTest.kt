@@ -193,4 +193,50 @@ class ConsentAndUploaderTest {
         assertEquals(1, okRes.rejectedDroppedCount)
         assertTrue(queue.items.isEmpty())
     }
+
+    @Test
+    fun malformedOrMissingRejectedArrayIn2xxResponseDoesNotAcknowledgeQueue() = runBlocking {
+        val storage = InMemoryConsentStorage()
+        val consent = ConsentStore(storage)
+        consent.saveConsent(true, false, 10.0, paused = false)
+
+        val e1 = TelemetryEvent(
+            eventTimeBucket = "2026-10-03T10:00:00Z",
+            coarseCellId = "tv2nz4y",
+            eventType = "signal_sample",
+            networkType = "4g",
+        )
+
+        for (badBody in listOf("", "<html>ok</html>", """{"accepted_count":1}""", """{"rejected":"bad"}""")) {
+            val queue = FakeQueueSink()
+            queue.enqueue(e1, consent, 1000L)
+            val coord = UploadCoordinator(
+                ingestApi = object : IngestApi {
+                    override fun postBatch(endpoint: String, anonKey: String, jsonBody: String) =
+                        IngestHttpResponse(200, body = badBody)
+                },
+                queue = queue,
+                consentStore = consent,
+                random = Random(1),
+                maxAttempts = 3,
+            )
+            val res = coord.uploadPendingBatch("https://x", "k")
+            assertEquals(UploadOutcome.TRANSIENT_RETRY, res.outcome)
+            assertEquals("Event must remain queued when 2xx body is malformed: $badBody", 1, queue.items.size)
+            assertEquals(1, queue.items.first().attemptCount)
+        }
+    }
+
+    @Test
+    fun uploadConstraintsRespectWifiOnlyAndChargingOnlySettings() {
+        val wifiOnly = SamplingScheduler.buildUploadConstraints(wifiOnly = true, chargingOnly = false)
+        assertEquals(androidx.work.NetworkType.UNMETERED, wifiOnly.requiredNetworkType)
+        assertFalse(wifiOnly.requiresCharging())
+        assertTrue(wifiOnly.requiresBatteryNotLow())
+
+        val meteredCharging = SamplingScheduler.buildUploadConstraints(wifiOnly = false, chargingOnly = true)
+        assertEquals(androidx.work.NetworkType.CONNECTED, meteredCharging.requiredNetworkType)
+        assertTrue(meteredCharging.requiresCharging())
+        assertTrue(meteredCharging.requiresBatteryNotLow())
+    }
 }

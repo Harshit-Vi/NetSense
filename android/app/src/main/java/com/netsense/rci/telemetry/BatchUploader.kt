@@ -11,7 +11,10 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.netsense.rci.BuildConfig
 import com.netsense.rci.battery.ConsentStore
+import com.netsense.rci.battery.SamplingScheduler
 import com.netsense.rci.battery.SharedPreferencesConsentStorage
+import com.netsense.rci.settings.AndroidPreferencesStorage
+import com.netsense.rci.settings.SettingsStore
 import com.netsense.rci.storage.AppOfflineDatabase
 import com.netsense.rci.storage.QueueManager
 import java.io.OutputStreamWriter
@@ -60,10 +63,11 @@ class BatchUploader(
     }
 
     private fun scheduleDelayedRetry(endpoint: String, anonKey: String, delaySeconds: Long) {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.CONNECTED)
-            .setRequiresBatteryNotLow(true)
-            .build()
+        val settings = SettingsStore(AndroidPreferencesStorage(applicationContext)).load()
+        val constraints = SamplingScheduler.buildUploadConstraints(
+            wifiOnly = settings.uploadWifiOnly,
+            chargingOnly = settings.uploadChargingOnly,
+        )
         val request = OneTimeWorkRequestBuilder<BatchUploader>()
             .setConstraints(constraints)
             .setInitialDelay(delaySeconds.coerceAtLeast(1L), TimeUnit.SECONDS)

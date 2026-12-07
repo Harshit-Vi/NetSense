@@ -69,6 +69,8 @@ jobs:
         run: |
           (cd supabase/functions/ingest-events && deno test --allow-env --allow-read --allow-net=127.0.0.1)
           (cd supabase/functions/evidence-copilot && deno test --allow-env --allow-read)
+          (cd supabase/functions/cell-summaries && deno test --allow-env --allow-read)
+          (cd supabase/functions/generate-report && deno test --allow-env --allow-read)
       - name: Run Dashboard Contract & UI Gate
         working-directory: dashboard
         run: |

@@ -23,16 +23,19 @@ object SamplingScheduler {
     private const val UPLOAD_WORK_NAME = "netsense_batch_upload"
     private const val MANUAL_SYNC_WORK_NAME = "netsense_manual_sync"
 
-    fun schedulePeriodicUploads(
-        context: Context,
-        wifiOnly: Boolean = false,
-        chargingOnly: Boolean = false,
-    ) {
-        val constraints = Constraints.Builder()
+    fun buildUploadConstraints(wifiOnly: Boolean, chargingOnly: Boolean): Constraints =
+        Constraints.Builder()
             .setRequiredNetworkType(if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
             .setRequiresCharging(chargingOnly)
             .setRequiresBatteryNotLow(true)
             .build()
+
+    fun schedulePeriodicUploads(
+        context: Context,
+        wifiOnly: Boolean = true,
+        chargingOnly: Boolean = false,
+    ) {
+        val constraints = buildUploadConstraints(wifiOnly = wifiOnly, chargingOnly = chargingOnly)
 
         val inputData = workDataOf(
             BatchUploader.KEY_INGEST_URL to BuildConfig.INGEST_URL,

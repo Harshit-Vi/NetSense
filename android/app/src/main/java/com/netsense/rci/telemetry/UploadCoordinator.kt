@@ -92,7 +92,21 @@ class UploadCoordinator(
 
         return when {
             response.statusCode in 200..299 -> {
-                val rejectedIndices = parseRejectedIndices(response.body)
+                val rejectedIndices = parseRejectedIndicesStrict(response.body)
+                if (rejectedIndices == null) {
+                    val ids = batch.map { it.eventId }
+                    val maxAttemptInBatch = batch.maxOfOrNull { it.attemptCount } ?: 0
+                    queue.recordAttemptAndDropExhausted(ids, maxAttempts = maxAttempts)
+                    val delaySeconds = computeBackoffSeconds(maxAttemptInBatch) + random.nextLong(1L, 6L)
+                    backoffStore?.putLongSync(KEY_NEXT_ATTEMPT_AT_MS, nowMs + delaySeconds * 1000L)
+                    backoffStore?.putStringSync(KEY_LAST_OUTCOME, UploadOutcome.TRANSIENT_RETRY.name)
+                    backoffStore?.putStringSync(KEY_LAST_ERROR_CODE, "malformed_2xx_response")
+                    return UploadResult(
+                        outcome = UploadOutcome.TRANSIENT_RETRY,
+                        backoffDelaySeconds = delaySeconds,
+                        message = "Malformed 2xx ingest response (missing rejected array)",
+                    )
+                }
                 val allIds = batch.map { it.eventId }
                 // Both accepted/duplicate events and permanently rejected events are removed from queue.
                 queue.ackUploaded(allIds)
@@ -156,15 +170,18 @@ class UploadCoordinator(
         const val KEY_LAST_OUTCOME = "last_upload_outcome"
         const val KEY_LAST_ERROR_CODE = "last_upload_error_code"
 
-        fun parseRejectedIndices(responseBody: String): Set<Int> {
-            if (responseBody.isBlank()) return emptySet()
+        fun parseRejectedIndicesStrict(responseBody: String): Set<Int>? {
+            if (responseBody.isBlank()) return null
             return try {
                 val root = Json.parseToJsonElement(responseBody).jsonObject
-                val rejectedArr = root["rejected"]?.jsonArray ?: return emptySet()
+                val rejectedArr = root["rejected"]?.jsonArray ?: return null
                 rejectedArr.mapNotNull { it.jsonObject["index"]?.jsonPrimitive?.intOrNull }.toSet()
             } catch (_: Exception) {
-                emptySet()
+                null
             }
         }
+
+        fun parseRejectedIndices(responseBody: String): Set<Int> =
+            parseRejectedIndicesStrict(responseBody) ?: emptySet()
     }
 }
