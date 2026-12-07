@@ -36,4 +36,63 @@
     <string name="status_upload_synced">Synced (all queued batches acknowledged)</string>
     <string name="status_upload_error">Upload error (%1$s) — retry scheduled</string>
     <string name="status_upload_config_error">Upload endpoint or anon key not configured</string>
+
+    <string name="nav_monitor">Monitor</string>
+    <string name="nav_map">Map</string>
+    <string name="nav_insights">Insights</string>
+    <string name="nav_more">More</string>
+
+    <string name="map_title">Connectivity Map</string>
+    <string name="map_prefix_label">Area prefix (4–5 geohash)</string>
+    <string name="map_load_button">Load</string>
+    <string name="map_region_chip">%1$s (%2$d)</string>
+    <string name="map_mode_3d">3D Slabs</string>
+    <string name="map_mode_2d">2D Grid</string>
+    <string name="map_mode_list">List</string>
+    <string name="map_empty_title">No public cell summaries for \'%1$s\'.</string>
+    <string name="map_empty_body">Areas appear once at least 10 distinct contributor sessions have been aggregated.</string>
+    <string name="map_error_banner">Offline or server error: %1$s</string>
+    <string name="map_retry">Retry</string>
+    <string name="map_cell_header">Cell %1$s (%2$s)</string>
+    <string name="map_cell_reason">Reason: %1$s</string>
+    <string name="map_cell_network_evidence">Network: %1$s • Evidence: %2$s</string>
+    <string name="map_cell_observations">Observations: %1$d across %2$d 15-min window(s)</string>
+    <string name="map_cell_row_title">%1$s (%2$s)</string>
+
+    <string name="insights_title">Area Insights</string>
+    <string name="insights_loading">Loading public area aggregates…</string>
+    <string name="insights_empty">No public aggregates available for \'%1$s\' yet (k >= 10 threshold required).</string>
+    <string name="insights_error">Unable to load insights: %1$s</string>
+    <string name="insights_region_summary">Region: %1$s (%2$d cells)</string>
+    <string name="insights_level_counts">Strong: %1$d • Moderate: %2$d • Weak: %3$d • Unknown: %4$d</string>
+    <string name="insights_total_observations">Total observations: %1$d</string>
+    <string name="insights_data_as_of">Data as of: %1$s</string>
+    <string name="insights_how_to_read_title">How to read this</string>
+    <string name="insights_how_to_read_body">Levels combine median signal quality and connection drop lower bounds across >=10 distinct contributor sessions. Weak cells indicate handset-observed signal or drop issues, not confirmed tower congestion.</string>
+    <string name="insights_share_button">Share area summary</string>
+
+    <string name="more_tab_settings">Settings</string>
+    <string name="more_tab_inspector">Inspector</string>
+    <string name="more_tab_contribution">Contribution</string>
+
+    <string name="inspector_title">Local Telemetry Inspector</string>
+    <string name="inspector_subtitle">Inspect every queued event before upload. No raw GPS or hardware IDs are ever stored.</string>
+    <string name="inspector_export_json">Export JSON</string>
+    <string name="inspector_delete_all">Delete all</string>
+    <string name="inspector_empty">Offline queue is empty.</string>
+    <string name="inspector_item_title">%1$s • Cell %2$s</string>
+
+    <string name="contribution_title">Local Contribution Summary</string>
+    <string name="contribution_collection_state">Collection state: %1$s</string>
+    <string name="contribution_upload_state">Upload state: %1$s</string>
+    <string name="contribution_session_rotation">Session rotation: every %1$d min (ephemeral, local-only)</string>
+
+    <string name="settings_title">Sync &amp; Battery Settings</string>
+    <string name="settings_wifi_only">Upload on Wi-Fi only</string>
+    <string name="settings_charging_only">Upload only while charging</string>
+    <string name="settings_low_data">Low-data mode (cache-first map)</string>
+    <string name="settings_sync_now">Sync Now</string>
+    <string name="settings_guidance_title">Language &amp; Battery Guidance</string>
+    <string name="settings_guidance_language">App language uses English by default until additional translations are reviewed.</string>
+    <string name="settings_guidance_battery">If background monitoring stops on aggressive OEM battery savers, allow unrestricted background activity for NetSense in Android App Info.</string>
 </resources>

@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -213,7 +214,7 @@ fun ConnectivityMapScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Connectivity Map",
+                text = stringResource(R.string.map_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -238,7 +239,7 @@ fun ConnectivityMapScreen(
             OutlinedTextField(
                 value = prefixInput,
                 onValueChange = { prefixInput = it.lowercase().take(5) },
-                label = { Text("Area prefix (4–5 geohash)") },
+                label = { Text(stringResource(R.string.map_prefix_label)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f)
             )
@@ -246,7 +247,7 @@ fun ConnectivityMapScreen(
                 activePrefix = prefixInput.trim().lowercase()
                 reloadTick++
             }) {
-                Text("Load")
+                Text(stringResource(R.string.map_load_button))
             }
         }
 
@@ -260,7 +261,7 @@ fun ConnectivityMapScreen(
                             activePrefix = reg.prefix
                             reloadTick++
                         },
-                        label = { Text("${reg.prefix} (${reg.cellCount})") }
+                        label = { Text(stringResource(R.string.map_region_chip, reg.prefix, reg.cellCount)) }
                     )
                 }
             }
@@ -271,17 +272,17 @@ fun ConnectivityMapScreen(
             FilterChip(
                 selected = renderMode == MapRenderMode.ISOMETRIC_3D,
                 onClick = { renderMode = MapRenderMode.ISOMETRIC_3D },
-                label = { Text("3D Slabs") }
+                label = { Text(stringResource(R.string.map_mode_3d)) }
             )
             FilterChip(
                 selected = renderMode == MapRenderMode.FLAT_2D,
                 onClick = { renderMode = MapRenderMode.FLAT_2D },
-                label = { Text("2D Grid") }
+                label = { Text(stringResource(R.string.map_mode_2d)) }
             )
             FilterChip(
                 selected = renderMode == MapRenderMode.ACCESSIBLE_LIST,
                 onClick = { renderMode = MapRenderMode.ACCESSIBLE_LIST },
-                label = { Text("List") }
+                label = { Text(stringResource(R.string.map_mode_list)) }
             )
         }
 
@@ -326,9 +327,9 @@ fun ConnectivityMapScreen(
             is MapLoadState.Empty -> {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("No public cell summaries for '${state.prefix}'.", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.map_empty_title, state.prefix), fontWeight = FontWeight.SemiBold)
                         Text(
-                            "Areas appear once at least 10 distinct contributor sessions have been aggregated.",
+                            stringResource(R.string.map_empty_body),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -341,8 +342,8 @@ fun ConnectivityMapScreen(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Offline or server error: ${state.message}", style = MaterialTheme.typography.bodySmall)
-                        OutlinedButton(onClick = { reloadTick++ }) { Text("Retry") }
+                        Text(stringResource(R.string.map_error_banner, state.message), style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick = { reloadTick++ }) { Text(stringResource(R.string.map_retry)) }
                     }
                 }
                 state.cachedFallback?.let { cached ->
@@ -377,13 +378,13 @@ fun ConnectivityMapScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Cell ${cell.cellId} (${cell.level.displayLabel()})",
+                    text = stringResource(R.string.map_cell_header, cell.cellId, cell.level.displayLabel()),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                Text("Reason: ${MixedPrecisionLayering.humanReason(cell.levelReason)}")
-                Text("Network: ${cell.networkType.uppercase()} • Evidence: ${cell.evidenceStrength.name.lowercase()}")
-                Text("Observations: ${cell.observationCount} across ${cell.windowCount} 15-min window(s)")
+                Text(stringResource(R.string.map_cell_reason, MixedPrecisionLayering.humanReason(cell.levelReason)))
+                Text(stringResource(R.string.map_cell_network_evidence, cell.networkType.uppercase(), cell.evidenceStrength.name.lowercase()))
+                Text(stringResource(R.string.map_cell_observations, cell.observationCount, cell.windowCount))
                 Text(
                     "RSRP median: ${cell.rsrpMedian?.let { "$it dBm" } ?: "N/A"} | " +
                         "SINR median: ${cell.sinrMedian?.let { "$it dB" } ?: "N/A"}"
@@ -451,7 +452,7 @@ private fun MapReadyContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("${cell.cellId} (${cell.networkType.uppercase()})", fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.map_cell_row_title, cell.cellId, cell.networkType.uppercase()), fontWeight = FontWeight.SemiBold)
                                 Text(
                                     MixedPrecisionLayering.humanReason(cell.levelReason),
                                     style = MaterialTheme.typography.bodySmall

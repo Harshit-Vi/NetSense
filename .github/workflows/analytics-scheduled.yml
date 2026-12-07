@@ -1,0 +1,37 @@
+name: Scheduled Analytics Refresh (Template — Disabled Until Owner Approval)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run analytics without writing to hosted Supabase"
+        required: true
+        default: "true"
+        type: boolean
+  # OD-3: Uncomment after owner approves production schedule:
+  # schedule:
+  #   - cron: '0 * * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -e "./analytics"
+      - name: Run analytics sync
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python -m rci.reporting.diagnostics --dry-run
+          else
+            python -m rci.reporting.diagnostics
+          fi

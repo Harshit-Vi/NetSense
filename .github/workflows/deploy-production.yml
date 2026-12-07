@@ -1,0 +1,43 @@
+name: Deploy Production (Owner Approved)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry-run only (default true)"
+        required: true
+        default: "true"
+        type: boolean
+      project_ref:
+        description: "Allow-listed production project ref"
+        required: true
+        default: "mclsqtozlkyhqgrbxolt"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+      - name: Guard project ref and deploy
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          if [ "${{ inputs.project_ref }}" != "mclsqtozlkyhqgrbxolt" ]; then
+            echo "Refusing unexpected project ref"
+            exit 1
+          fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            echo "[DRY RUN] Would deploy to ${{ inputs.project_ref }}"
+          else
+            supabase link --project-ref "${{ inputs.project_ref }}"
+            supabase db push --yes
+            for fn in ingest-events evidence-copilot cell-summaries generate-report; do
+              supabase functions deploy "$fn" --project-ref "${{ inputs.project_ref }}"
+            done
+          fi

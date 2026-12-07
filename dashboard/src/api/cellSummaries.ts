@@ -202,3 +202,72 @@ export async function fetchCommunityReport(
     cells: body.cells.filter(isValidConnectivityCellSummary),
   };
 }
+
+export interface ConnectivityTrendPoint {
+  snapshot_date: string;
+  cell_id: string;
+  precision: 5 | 6 | 7;
+  network_type: string;
+  operator_class: string;
+  level: "weak" | "moderate" | "strong" | "unknown";
+  level_reason: string;
+  observation_count: number;
+  window_count: number;
+  rules_version: string;
+}
+
+export async function fetchConnectivityTrends(
+  prefix: string = "tv2n",
+  days: 7 | 30 | 90 = 30,
+  env: ApiEnvConfig = {
+    supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
+    supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+    demoMode: import.meta.env.VITE_DEMO_MODE,
+  },
+  fetchFn: typeof fetch = fetch,
+): Promise<{ trends: ConnectivityTrendPoint[]; dataAsOf: string | null }> {
+  const normalized = prefix.trim().toLowerCase();
+  if (isExplicitDemoMode(env)) {
+    return {
+      dataAsOf: "2026-10-03T11:05:00Z",
+      trends: DEMO_CONNECTIVITY_LEVELS.filter((c) => c.cell_id.startsWith(normalized)).map((c) => ({
+        snapshot_date: "2026-10-03",
+        cell_id: c.cell_id,
+        precision: c.precision,
+        network_type: c.network_type,
+        operator_class: c.operator_class,
+        level: c.level,
+        level_reason: c.level_reason,
+        observation_count: c.observation_count,
+        window_count: c.window_count,
+        rules_version: c.rules_version,
+      })),
+    };
+  }
+  const checked = validateLiveEnvConfig(env);
+  if (!checked.ok) {
+    throw new Error(`Configuration error: ${checked.error}`);
+  }
+  const url = `${checked.supabaseUrl}/functions/v1/cell-summaries?mode=trend&prefix=${encodeURIComponent(normalized)}&days=${days}`;
+  const res = await fetchFn(url, {
+    headers: {
+      apikey: checked.supabaseAnonKey,
+      Authorization: `Bearer ${checked.supabaseAnonKey}`,
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch connectivity trends (HTTP ${res.status})`);
+  }
+  const body = (await res.json()) as {
+    trends?: ConnectivityTrendPoint[];
+    data_as_of?: string | null;
+    snapshot_generated_at?: string | null;
+  };
+  const trends = (Array.isArray(body.trends) ? body.trends : []).filter(
+    (t) =>
+      typeof t.cell_id === "string" &&
+      CELL_ID_RE.test(t.cell_id) &&
+      (t.level === "unknown" || (t.window_count >= 3 && t.observation_count >= 45)),
+  );
+  return { trends, dataAsOf: body.data_as_of ?? body.snapshot_generated_at ?? null };
+}

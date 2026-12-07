@@ -14,7 +14,10 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from rci.config.loader import load_thresholds
-from rci.evidence.connectivity_levels import compute_connectivity_levels_from_stats
+from rci.evidence.connectivity_levels import (
+    compute_connectivity_levels_from_stats,
+    reconcile_connectivity_levels,
+)
 from rci.evidence.pipeline import run_diagnostic_pipeline
 from rci.features.engineering import extract_cell_features
 from rci.preprocessing.aggregation import (
@@ -201,6 +204,28 @@ class SupabaseRestClient:
                 ]
             )
             batch = self._request("GET", f"/rest/v1/public_cell_stats?{query}")
+            if not isinstance(batch, list) or not batch:
+                break
+            all_rows.extend(batch)
+            last_id = int(batch[-1]["id"])
+            if len(batch) < page_size:
+                break
+        return all_rows
+
+    def fetch_existing_connectivity_levels(self, page_size: int = 1000) -> list[dict]:
+        """Fetch existing published connectivity_cell_levels slices for lifecycle reconciliation."""
+        all_rows: list[dict] = []
+        last_id = 0
+        while True:
+            query = urllib.parse.urlencode(
+                [
+                    ("select", "id,cell_id,precision,network_type,operator_class,level"),
+                    ("id", f"gt.{last_id}"),
+                    ("order", "id.asc"),
+                    ("limit", str(page_size)),
+                ]
+            )
+            batch = self._request("GET", f"/rest/v1/connectivity_cell_levels?{query}")
             if not isinstance(batch, list) or not batch:
                 break
             all_rows.extend(batch)
@@ -424,11 +449,26 @@ def sync_diagnostics(
         )
         merged_stats_map[key] = row
 
-    connectivity_levels = (
-        []
-        if history_incomplete
-        else compute_connectivity_levels_from_stats(list(merged_stats_map.values()))
-    )
+    existing_levels: list[dict] = []
+    if client is not None and hasattr(client, "fetch_existing_connectivity_levels"):
+        try:
+            existing_levels = list(client.fetch_existing_connectivity_levels())
+        except Exception:
+            existing_levels = []
+
+    if history_incomplete:
+        connectivity_levels = []
+    elif existing_levels:
+        connectivity_levels = reconcile_connectivity_levels(
+            existing_levels,
+            list(merged_stats_map.values()),
+            history_incomplete=history_incomplete,
+            max_retract_fraction=float(privacy_cfg.get("max_retract_fraction", 0.5)),
+        )
+    else:
+        connectivity_levels = compute_connectivity_levels_from_stats(
+            list(merged_stats_map.values())
+        )
 
     min_retract_events = int(privacy_cfg.get("min_events_for_retraction", 15))
     max_retract_fraction = float(privacy_cfg.get("max_retract_fraction", 0.5))

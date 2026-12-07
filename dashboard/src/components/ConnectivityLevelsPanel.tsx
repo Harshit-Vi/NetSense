@@ -1,13 +1,16 @@
+import { ConnectivityTrendPoint } from "../api/cellSummaries";
 import { ConnectivityCellSummary } from "../types";
 
 interface ConnectivityLevelsPanelProps {
   cells: ConnectivityCellSummary[];
+  trends?: ConnectivityTrendPoint[];
   dataAsOf: string | null;
   pipelineStatus: "healthy" | "stale" | "unknown";
 }
 
 export function ConnectivityLevelsPanel({
   cells,
+  trends = [],
   dataAsOf,
   pipelineStatus,
 }: ConnectivityLevelsPanelProps) {
@@ -38,6 +41,33 @@ export function ConnectivityLevelsPanel({
             </li>
           ))}
         </ul>
+      )}
+      {trends.length > 0 && (
+        <div style={{ marginTop: "0.75rem" }}>
+          <h3>Historical Level Snapshots ({trends.length})</h3>
+          <table className="metrics-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Cell</th>
+                <th>Level</th>
+                <th>Observations / Windows</th>
+              </tr>
+            </thead>
+            <tbody>
+              {trends.slice(0, 10).map((t) => (
+                <tr key={`${t.snapshot_date}-${t.cell_id}-${t.network_type}`}>
+                  <td>{t.snapshot_date}</td>
+                  <td>{t.cell_id}</td>
+                  <td>{t.level.toUpperCase()}</td>
+                  <td>
+                    {t.observation_count} / {t.window_count}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

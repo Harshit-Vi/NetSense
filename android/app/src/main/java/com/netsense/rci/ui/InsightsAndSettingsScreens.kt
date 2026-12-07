@@ -30,9 +30,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.netsense.rci.BuildConfig
+import com.netsense.rci.R
 import com.netsense.rci.map.CellSummariesRepository
 import com.netsense.rci.map.ConnectivityLevel
 import com.netsense.rci.map.MapLoadState
@@ -66,15 +68,15 @@ fun InsightsScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Area Insights", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.insights_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         if (BuildConfig.IS_DEMO_FLAVOR) {
             Text("DEMO DATA — Synthetic fixtures", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
         }
 
         when (val state = loadState) {
-            is MapLoadState.Loading -> Text("Loading public area aggregates...")
-            is MapLoadState.Empty -> Text("No public aggregates available for '$prefix' yet (k >= 10 threshold required).")
-            is MapLoadState.Error -> Text("Unable to load insights: ${state.message}")
+            is MapLoadState.Loading -> Text(stringResource(R.string.insights_loading))
+            is MapLoadState.Empty -> Text(stringResource(R.string.insights_empty, prefix))
+            is MapLoadState.Error -> Text(stringResource(R.string.insights_error, state.message))
             is MapLoadState.Ready -> {
                 val strong = state.cells.count { it.level == ConnectivityLevel.STRONG }
                 val moderate = state.cells.count { it.level == ConnectivityLevel.MODERATE }
@@ -84,19 +86,18 @@ fun InsightsScreen(
 
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Region: ${state.prefix} (${state.cells.size} cells)", fontWeight = FontWeight.SemiBold)
-                        Text("Strong: $strong • Moderate: $moderate • Weak: $weak • Unknown: $unknown")
-                        Text("Total observations: $totalObs", style = MaterialTheme.typography.bodySmall)
-                        Text("Data as of: ${state.dataAsOf ?: "unknown"}", style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.insights_region_summary, state.prefix, state.cells.size), fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.insights_level_counts, strong, moderate, weak, unknown))
+                        Text(stringResource(R.string.insights_total_observations, totalObs), style = MaterialTheme.typography.bodySmall)
+                        Text(stringResource(R.string.insights_data_as_of, state.dataAsOf ?: "unknown"), style = MaterialTheme.typography.bodySmall)
                     }
                 }
 
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("How to read this", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.insights_how_to_read_title), fontWeight = FontWeight.SemiBold)
                         Text(
-                            "Levels combine median signal quality and connection drop lower bounds across >=10 distinct contributor sessions. " +
-                                "Weak cells indicate handset-observed signal or drop issues, not confirmed tower congestion.",
+                            stringResource(R.string.insights_how_to_read_body),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -116,7 +117,7 @@ fun InsightsScreen(
                     }
                     context.startActivity(Intent.createChooser(sendIntent, "Share area summary"))
                 }) {
-                    Text("Share area summary")
+                    Text(stringResource(R.string.insights_share_button))
                 }
             }
         }
@@ -146,9 +147,9 @@ fun MoreToolsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = selectedTab == "settings", onClick = { selectedTab = "settings" }, label = { Text("Settings") })
-            FilterChip(selected = selectedTab == "inspector", onClick = { selectedTab = "inspector" }, label = { Text("Inspector") })
-            FilterChip(selected = selectedTab == "contribution", onClick = { selectedTab = "contribution" }, label = { Text("Contribution") })
+            FilterChip(selected = selectedTab == "settings", onClick = { selectedTab = "settings" }, label = { Text(stringResource(R.string.more_tab_settings)) })
+            FilterChip(selected = selectedTab == "inspector", onClick = { selectedTab = "inspector" }, label = { Text(stringResource(R.string.more_tab_inspector)) })
+            FilterChip(selected = selectedTab == "contribution", onClick = { selectedTab = "contribution" }, label = { Text(stringResource(R.string.more_tab_contribution)) })
         }
 
         when (selectedTab) {
@@ -191,9 +192,9 @@ private fun InspectorPanel(
     }
 
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Local Telemetry Inspector", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.inspector_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(
-            "Inspect every queued event before upload. No raw GPS or hardware IDs are ever stored.",
+            stringResource(R.string.inspector_subtitle),
             style = MaterialTheme.typography.bodySmall
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -208,7 +209,7 @@ private fun InspectorPanel(
                 },
                 enabled = entities.isNotEmpty()
             ) {
-                Text("Export JSON")
+                Text(stringResource(R.string.inspector_export_json))
             }
             OutlinedButton(
                 onClick = {
@@ -219,19 +220,19 @@ private fun InspectorPanel(
                 },
                 enabled = entities.isNotEmpty()
             ) {
-                Text("Delete all")
+                Text(stringResource(R.string.inspector_delete_all))
             }
         }
 
         if (entities.isEmpty()) {
-            Text("Offline queue is empty.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.inspector_empty), style = MaterialTheme.typography.bodyMedium)
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(entities, key = { it.eventId }) { entity ->
                     val decoded = TelemetryInspectorHelper.decode(entity)
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("${decoded.eventType} • Cell ${decoded.cellId}", fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.inspector_item_title, decoded.eventType, decoded.cellId), fontWeight = FontWeight.SemiBold)
                             Text(
                                 "Bucket: ${decoded.timeBucket} • Network: ${decoded.networkType.uppercase()} • " +
                                     "RSRP: ${decoded.rsrpDbm ?: "null"}",
@@ -262,12 +263,12 @@ private fun ContributionPanel(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Local Contribution Summary", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.contribution_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Collection state: ${collectionState::class.simpleName}")
-                Text("Upload state: ${uploadState::class.simpleName}")
-                Text("Session rotation: every $sessionWindowMinutes min (ephemeral, local-only)")
+                Text(stringResource(R.string.contribution_collection_state, collectionState::class.simpleName ?: "Unknown"))
+                Text(stringResource(R.string.contribution_upload_state, uploadState::class.simpleName ?: "Unknown"))
+                Text(stringResource(R.string.contribution_session_rotation, sessionWindowMinutes))
                 Text(
                     "NetSense tracks contribution state locally on your device only — there are no server-side user profiles or contributor leaderboards.",
                     style = MaterialTheme.typography.bodySmall
@@ -294,14 +295,14 @@ private fun SettingsPanel(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Sync & Battery Settings", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Upload on Wi-Fi only", modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.settings_wifi_only), modifier = Modifier.weight(1f))
             Switch(checked = settings.uploadWifiOnly, onCheckedChange = onUpdateWifiOnly)
         }
 
@@ -310,7 +311,7 @@ private fun SettingsPanel(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Upload only while charging", modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.settings_charging_only), modifier = Modifier.weight(1f))
             Switch(checked = settings.uploadChargingOnly, onCheckedChange = onUpdateChargingOnly)
         }
 
@@ -319,12 +320,12 @@ private fun SettingsPanel(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Low-data mode (cache-first map)", modifier = Modifier.weight(1f))
+            Text(stringResource(R.string.settings_low_data), modifier = Modifier.weight(1f))
             Switch(checked = settings.lowDataMode, onCheckedChange = onUpdateLowData)
         }
 
         Button(onClick = { syncStatus = onTriggerManualSync() }) {
-            Text("Sync Now")
+            Text(stringResource(R.string.settings_sync_now))
         }
         syncStatus?.let {
             Text(it, style = MaterialTheme.typography.bodySmall)
@@ -333,13 +334,13 @@ private fun SettingsPanel(
         Spacer(Modifier.height(4.dp))
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Language & Battery Guidance", fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.settings_guidance_title), fontWeight = FontWeight.SemiBold)
                 Text(
-                    "App language follows Android per-app language settings (English & Hindi values-hi/ included).",
+                    stringResource(R.string.settings_guidance_language),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    "If background monitoring stops on aggressive OEM battery savers, allow unrestricted background activity for NetSense in Android App Info.",
+                    stringResource(R.string.settings_guidance_battery),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
