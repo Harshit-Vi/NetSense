@@ -37,7 +37,11 @@ class RadioObserver(private val context: Context) {
             return RadioMeasurement(null, null, null, null, disabled)
         }
 
-        val lte = signalStrength.getCellSignalStrengths(CellSignalStrengthLte::class.java).firstOrNull()
+        val lte = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            signalStrength.getCellSignalStrengths(CellSignalStrengthLte::class.java).firstOrNull()
+        } else {
+            null
+        }
         val nr = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
             signalStrength.getCellSignalStrengths(CellSignalStrengthNr::class.java).firstOrNull()
         } else {
