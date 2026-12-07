@@ -1,4 +1,4 @@
-PyYAML==6.0.2
+PyYAML==6.0.4
 jsonschema==4.26.0
 scikit-learn==1.9.1
 xgboost==2.1.4
