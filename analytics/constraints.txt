@@ -1,6 +1,6 @@
 PyYAML==6.0.2
 jsonschema==4.23.0
-scikit-learn==1.6.1
+scikit-learn==1.9.1
 xgboost==2.1.4
 shap==0.47.0
 joblib==1.4.2
