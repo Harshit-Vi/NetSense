@@ -77,7 +77,7 @@ jobs:
           npm test
           npm run build
       - name: Upload Stage Report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: golden-path-report
           path: /tmp/golden-path-report.json
