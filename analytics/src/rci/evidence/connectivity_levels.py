@@ -353,3 +353,65 @@ def compute_connectivity_levels_from_stats(
         )
         for (cell_id, prec, net, op), rows in sorted(buckets.items())
     ]
+
+
+def reconcile_connectivity_levels(
+    existing_levels: list[dict],
+    stats_rows: list[dict],
+    *,
+    now_dt: datetime | None = None,
+    history_incomplete: bool = False,
+    max_retract_fraction: float = 0.5,
+) -> list[dict]:
+    """Recompute all active and previously published level slices (F1.2-F1.3).
+
+    - Existing slices with no remaining qualifying windows in `stats_rows` are aged
+      to `unknown` (`stale_evidence`) instead of staying `strong` forever.
+    - Incomplete or empty-fetch ceiling guards prevent mass-downgrading valid levels.
+    """
+    if history_incomplete:
+        return []
+
+    rules_cfg = load_connectivity_rules()
+    buckets: dict[tuple[str, int, str, str], list[dict]] = defaultdict(list)
+    for row in stats_rows:
+        key = (
+            str(row["coarse_cell_id"]),
+            int(row["geohash_precision"]),
+            str(row["network_type"]),
+            str(row.get("operator_class") or ""),
+        )
+        buckets[key].append(row)
+
+    existing_keys: dict[tuple[str, int, str, str], dict] = {}
+    for lvl in existing_levels:
+        key = (
+            str(lvl["cell_id"]),
+            int(lvl["precision"]),
+            str(lvl["network_type"]),
+            str(lvl.get("operator_class") or ""),
+        )
+        existing_keys[key] = lvl
+
+    all_keys = sorted(set(buckets.keys()) | set(existing_keys.keys()))
+    if not stats_rows and existing_keys:
+        # Empty fetch must never wipe or downgrade existing published levels.
+        return []
+
+    stale_only_keys = [k for k in existing_keys if k not in buckets]
+    if existing_keys and (len(stale_only_keys) / len(existing_keys)) > max_retract_fraction:
+        # Ceiling guard: only publish slices backed by current stats; do not mass-age.
+        all_keys = sorted(buckets.keys())
+
+    return [
+        classify_cell_connectivity_level(
+            buckets.get(key, []),
+            cell_id=key[0],
+            precision=key[1],
+            network_type=key[2],
+            operator_class=key[3],
+            now_dt=now_dt,
+            rules_cfg=rules_cfg,
+        )
+        for key in all_keys
+    ]

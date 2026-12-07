@@ -34,8 +34,15 @@ jobs:
           fi
           test -s android/app/src/main/res/values/strings.xml
           test -s android/app/src/main/res/values-hi/strings.xml
-      - name: Run Android Unit Tests and Prod Release Build
+      - name: Run Android Lint, Unit Tests and Prod Release Build
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew testProdDebugUnitTest testDemoDebugUnitTest assembleProdDebug assembleProdRelease --no-daemon
+          ./gradlew lintProdDebug testProdDebugUnitTest testDemoDebugUnitTest assembleProdDebug assembleProdRelease --no-daemon
+      - name: Report Prod Release APK Size
+        run: |
+          apk=$(find android/app/build/outputs/apk/prod/release -name '*.apk' | head -n 1)
+          test -n "$apk"
+          size=$(stat -c%s "$apk")
+          echo "Prod release APK size: $size bytes ($apk)"
+          test "$size" -lt 25000000

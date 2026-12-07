@@ -1,0 +1,30 @@
+name: Release Candidate (Unsigned)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build unsigned prodRelease AAB
+        working-directory: android
+        run: ./gradlew bundleProdRelease --no-daemon
+      - name: Build dashboard dist
+        working-directory: dashboard
+        run: npm ci && npm run build
+      - name: Upload Release Candidate Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: netsense-rc
+          path: |
+            android/app/build/outputs/bundle/prodRelease/*.aab
+            dashboard/dist/

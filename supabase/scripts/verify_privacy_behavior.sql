@@ -87,6 +87,19 @@ begin
   exception when check_violation then
     null;
   end;
+
+  -- 11: non-unknown connectivity_level_history row without evidence minimums must fail CHECK (F1.1)
+  begin
+    insert into public.connectivity_level_history (
+      snapshot_date, cell_id, precision, network_type, operator_class,
+      level, level_reason, observation_count, window_count, rules_version
+    ) values (
+      current_date, 'tsnek9', 6, '4g', '', 'strong', 'x', 1, 0, 'v1'
+    );
+    raise exception 'Check 11 failed: sub-evidence non-unknown history row accepted';
+  exception when check_violation then
+    null;
+  end;
 end
 $$;
 
@@ -180,6 +193,19 @@ begin
       '2026-09-05T12:00:00Z', '2026-10-05T12:00:00Z', '2026-10-01T03:00:00Z', 'conn-rules-v1'
     );
     raise exception 'Check 10 failed: sub-evidence non-unknown connectivity row accepted';
+  exception when check_violation then
+    null;
+  end;
+
+  -- 11: non-unknown connectivity_level_history row without evidence minimums must fail CHECK (F1.1)
+  begin
+    insert into public.connectivity_level_history (
+      snapshot_date, cell_id, precision, network_type, operator_class,
+      level, level_reason, observation_count, window_count, rules_version
+    ) values (
+      current_date, 'tsnek9', 6, '4g', '', 'strong', 'x', 1, 0, 'v1'
+    );
+    raise exception 'Check 11 failed: sub-evidence non-unknown history row accepted';
   exception when check_violation then
     null;
   end;

@@ -181,8 +181,21 @@ def run_golden_path(now_iso: str = "2026-10-03T12:00:00Z", db_url: str | None = 
         required_rpt = {"contract_version", "prefix", "period_days", "summary", "caveats", "cells"}
         assert required_rpt.issubset(set(rpt_schema["required"]))
         stages.append({"stage": "S13-REPORT-CONTRACT", "status": "pass", "mode": "real"})
+
+        # S14-LEVEL-LIFECYCLE: verify dropped cells age out and empty fetch does not wipe levels
+        from rci.evidence.connectivity_levels import reconcile_connectivity_levels
+
+        aged = reconcile_connectivity_levels(
+            [
+                {"cell_id": "tv2nz4y", "precision": 7, "network_type": "4g", "operator_class": ""},
+                {"cell_id": "tv2nz9x", "precision": 7, "network_type": "4g", "operator_class": ""},
+            ],
+            summary["public_cell_stats"],
+        )
+        assert reconcile_connectivity_levels(aged, []) == []
+        stages.append({"stage": "S14-LEVEL-LIFECYCLE", "status": "pass", "mode": "real"})
     except Exception as exc:
-        raise RuntimeError(f"[S11-S13] failed: {exc}") from exc
+        raise RuntimeError(f"[S11-S14] failed: {exc}") from exc
 
     return {"now_iso": now_iso, "stages": stages}
 

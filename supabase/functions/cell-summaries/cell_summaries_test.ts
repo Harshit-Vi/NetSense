@@ -132,3 +132,42 @@ Deno.test("enforces rate limiting with 429 and Retry-After", async () => {
   assertEquals(typeof limitedResp.headers.get("Retry-After"), "string");
   resetCellSummariesRateLimitsForTest();
 });
+
+Deno.test("test_trend_mode_contract validates params and filters sub-evidence history", async () => {
+  resetCellSummariesRateLimitsForTest();
+  const badDays = await handleCellSummariesRequest(
+    new Request("https://netsense.local/functions/v1/cell-summaries?mode=trend&prefix=tv2n&days=14"),
+  );
+  assertEquals(badDays.status, 400);
+
+  const okResp = await handleCellSummariesRequest(
+    new Request("https://netsense.local/functions/v1/cell-summaries?mode=trend&prefix=tv2n&days=30"),
+    async () => ({ cells: [], snapshotGeneratedAt: null, pipelineStatus: "unknown" }),
+    async () => ({ regions: [], snapshotGeneratedAt: null }),
+    [],
+    120,
+    async () => ({
+      snapshotGeneratedAt: "2026-12-07T00:00:00Z",
+      trends: [
+        {
+          snapshot_date: "2026-12-06",
+          cell_id: "tv2nz4y",
+          precision: 7,
+          network_type: "4g",
+          operator_class: "",
+          level: "strong",
+          level_reason: "strong_signal",
+          observation_count: 60,
+          window_count: 3,
+          rules_version: "conn-rules-v1",
+        },
+      ],
+    }),
+  );
+  assertEquals(okResp.status, 200);
+  const body = await okResp.json();
+  assertEquals(body.mode, "trend");
+  assertEquals(body.days, 30);
+  assertEquals(body.trends.length, 1);
+  assertEquals(body.trends[0].cell_id, "tv2nz4y");
+});

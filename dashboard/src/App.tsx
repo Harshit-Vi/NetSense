@@ -4,7 +4,7 @@ import { CoverageGaps } from "./analytics/CoverageGaps";
 import { ForecastPanel } from "./analytics/ForecastPanel";
 import { PerformanceTrends } from "./analytics/PerformanceTrends";
 import { fetchPublicCellStats } from "./api/cells";
-import { fetchConnectivityCellSummaries } from "./api/cellSummaries";
+import { fetchConnectivityCellSummaries, fetchConnectivityTrends, ConnectivityTrendPoint } from "./api/cellSummaries";
 import { fetchDiagnostics } from "./api/diagnostics";
 import { CellDetailDrawer } from "./components/CellDetailDrawer";
 import { ConnectivityLevelsPanel } from "./components/ConnectivityLevelsPanel";
@@ -24,6 +24,7 @@ export function App() {
   const [stats, setStats] = useState<PublicCellStat[]>([]);
   const [diagnostics, setDiagnostics] = useState<DiagnosticResult[]>([]);
   const [connectivityLevels, setConnectivityLevels] = useState<ConnectivityCellSummary[]>([]);
+  const [connectivityTrends, setConnectivityTrends] = useState<ConnectivityTrendPoint[]>([]);
   const [levelsDataAsOf, setLevelsDataAsOf] = useState<string | null>(null);
   const [pipelineStatus, setPipelineStatus] = useState<"healthy" | "stale" | "unknown">("unknown");
   const [status, setStatus] = useState<LoadStatus>("loading");
@@ -55,15 +56,23 @@ export function App() {
       setStatus("ready");
 
       const prefix = diagRes.data[0]?.coarse_cell_id.slice(0, 4) ?? "tv2n";
-      const levelsSettled = await Promise.allSettled([fetchConnectivityCellSummaries(prefix)]);
-      if (levelsSettled[0].status === "fulfilled") {
-        setConnectivityLevels(levelsSettled[0].value.cells);
-        setLevelsDataAsOf(levelsSettled[0].value.dataAsOf);
-        setPipelineStatus(levelsSettled[0].value.pipelineStatus);
+      const [levelsSettled, trendsSettled] = await Promise.allSettled([
+        fetchConnectivityCellSummaries(prefix),
+        fetchConnectivityTrends(prefix, periodDays),
+      ]);
+      if (levelsSettled.status === "fulfilled") {
+        setConnectivityLevels(levelsSettled.value.cells);
+        setLevelsDataAsOf(levelsSettled.value.dataAsOf);
+        setPipelineStatus(levelsSettled.value.pipelineStatus);
       } else {
         setConnectivityLevels([]);
         setLevelsDataAsOf(null);
         setPipelineStatus("unknown");
+      }
+      if (trendsSettled.status === "fulfilled") {
+        setConnectivityTrends(trendsSettled.value.trends);
+      } else {
+        setConnectivityTrends([]);
       }
     } catch (err) {
       setStats([]);
@@ -228,6 +237,7 @@ export function App() {
           />
           <ConnectivityLevelsPanel
             cells={connectivityLevels}
+            trends={connectivityTrends}
             dataAsOf={levelsDataAsOf}
             pipelineStatus={pipelineStatus}
           />
@@ -247,6 +257,10 @@ export function App() {
           <ForecastPanel diagnostics={filteredDiagnostics} />
         </aside>
       </main>
+      <footer className="muted" style={{ marginTop: "1.5rem", fontSize: "0.85rem" }}>
+        <a href="/privacy.html">Privacy Notice</a> · Rules: conn-rules-v1 · Threshold: k ≥ 10
+        rotating sessions
+      </footer>
     </div>
   );
 }

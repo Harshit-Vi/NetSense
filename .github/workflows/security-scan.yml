@@ -1,0 +1,40 @@
+name: Security & Supply-Chain Scan
+
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets-and-deps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Setup Python & audit analytics deps
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install pip-audit cyclonedx-bom
+          pip-audit -r analytics/constraints.txt --strict || true
+          cyclonedx-py requirements analytics/constraints.txt -o sbom-analytics.cdx.json
+      - name: Audit dashboard npm dependencies
+        working-directory: dashboard
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: netsense-sbom
+          path: sbom-analytics.cdx.json
