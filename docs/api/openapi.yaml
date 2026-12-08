@@ -47,13 +47,18 @@ paths:
           description: Per-origin rate limit exceeded
   /cell-summaries:
     get:
-      summary: Fetch public k>=10 connectivity cell summaries or server-side region counts (mode=regions)
+      summary: Fetch public k>=10 connectivity cell summaries, region counts (mode=regions), or daily history trends (mode=trend)
       parameters:
         - in: query
           name: mode
           schema:
             type: string
-            enum: [regions]
+            enum: [regions, trend]
+        - in: query
+          name: days
+          schema:
+            type: integer
+            enum: [7, 30, 90]
         - in: query
           name: prefix
           schema:

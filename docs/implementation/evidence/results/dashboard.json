@@ -1,0 +1,16 @@
+{
+  "suite": "dashboard",
+  "status": "PASS",
+  "command": "npm run typecheck && npm test -- --run && npm run build",
+  "exit_code": 0,
+  "counts": {
+    "passed": 0,
+    "failed": 0
+  },
+  "test_names": [],
+  "git_sha": "7238e93e3a10d498ddcc667a6c857825e578b9bf",
+  "utc_time": "2026-12-08T07:26:12.668695+00:00",
+  "environment": "Windows 11 / Python 3.14.4",
+  "reason": null,
+  "excerpt": " (2)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m12 passed\u001b[39m\u001b[22m\u001b[90m (12)\u001b[39m\n\u001b[2m   Start at \u001b[22m 12:56:03\n\u001b[2m   Duration \u001b[22m 4.67s\u001b[2m (transform 502ms, setup 0ms, collect 1.21s, tests 991ms, environment 1.89s, prepare 512ms)\u001b[22m\n> netsense-dashboard@0.1.0 build\n> tsc -b && vite build\n\n\u001b[36mvite v5.4.21 \u001b[32mbuilding for production...\u001b[36m\u001b[39m\ntransforming...\n\u001b[32m\u2713\u001b[39m 50 modules transformed.\nrendering chunks...\ncomputing gzip size...\n\u001b[2mdist/\u001b[22m\u001b[32mindex.html                 \u001b[39m\u001b[1m\u001b[2m  0.51 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m \u2502 gzip:  0.33 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[35massets/index-DG9u-_GE.css  \u001b[39m\u001b[1m\u001b[2m  4.32 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m \u2502 gzip:  1.46 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[36massets/index-t_m7iLdr.js   \u001b[39m\u001b[1m\u001b[2m178.84 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m \u2502 gzip: 55.80 kB\u001b[22m\n\u001b[32m\u2713 built in 870ms\u001b[39m"
+}

@@ -1,0 +1,13 @@
+{
+  "suite": "docker_analytics",
+  "status": "NOT RUN",
+  "command": "docker build -f analytics/Dockerfile .",
+  "exit_code": null,
+  "counts": {},
+  "test_names": [],
+  "git_sha": "7238e93e3a10d498ddcc667a6c857825e578b9bf",
+  "utc_time": "2026-12-08T07:26:55.591045+00:00",
+  "environment": "Windows 11 / Python 3.14.4",
+  "reason": "Docker daemon not running locally",
+  "excerpt": "failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified."
+}

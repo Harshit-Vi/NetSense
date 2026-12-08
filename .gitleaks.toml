@@ -1,0 +1,8 @@
+title = "NetSense Gitleaks Configuration"
+
+[allowlist]
+description = "Documented synthetic test fixtures and non-secret schema examples"
+paths = [
+  '''schemas/examples/.*''',
+  '''docs/implementation/evidence/.*''',
+]

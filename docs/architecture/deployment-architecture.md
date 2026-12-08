@@ -2,7 +2,7 @@
 
 ## 1. Component Topology
 - **Mobile Client (`android/`)**: Native Kotlin app (APK for controlled testing, AAB for Play Store) uploading batches via HTTPS to `ingest-events` using the Supabase `anon` key.
-- **Backend & Database (`supabase/`)**: Hosted Supabase PostgreSQL + PostGIS (`mclsqtozlkyhqgrbxolt`), RLS-enforced tables, and Deno Edge Functions (`ingest-events`, `evidence-copilot`).
+- **Backend & Database (`supabase/`)**: Hosted Supabase PostgreSQL + PostGIS (`<project-ref>`), RLS-enforced tables, and Deno Edge Functions (`ingest-events`, `evidence-copilot`).
 - **Analytics Worker (`analytics/Dockerfile`)**: Non-root Python 3.11 container running `python -m rci.reporting.diagnostics` on a trusted schedule with `SUPABASE_SERVICE_ROLE_KEY` injected at runtime.
 - **Web Dashboard (`dashboard/`)**: Static React + TypeScript + Vite bundle served over HTTPS with only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 

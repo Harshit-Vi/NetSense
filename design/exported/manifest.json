@@ -1,0 +1,18 @@
+{
+  "sources": [
+    "logo.svg",
+    "logo-wordmark.svg"
+  ],
+  "approved_reference": "assets/netsense-approved-app-icon.jpg",
+  "targets": {
+    "store_icon_px": [
+      512,
+      512
+    ],
+    "feature_graphic_px": [
+      1024,
+      500
+    ],
+    "monochrome_adaptive_icon": "android/app/src/main/res/drawable/ic_launcher_monochrome.xml"
+  }
+}

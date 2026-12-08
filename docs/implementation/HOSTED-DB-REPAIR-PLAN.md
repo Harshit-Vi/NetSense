@@ -1,6 +1,6 @@
 # NetSense Hosted Supabase Verification & Repair Plan
 
-> Project: `NetSense` (`mclsqtozlkyhqgrbxolt` · `production` · Northeast Asia / Tokyo)  
+> Project: `NetSense` (`<production-project-ref>` · `production` · Northeast Asia / Tokyo)  
 > Date: 2026-12-07 | CLI: `supabase 3.4.0`  
 > Status: **FIXED AND VERIFIED (Migrations Applied & Phase E Post-Repair Verified)**
 
@@ -51,7 +51,7 @@ Because both `public.public_cell_stats` and `public.cell_diagnostics` contain **
 
 ## 4. Applied Changes & Phase E Post-Repair Verification (2026-12-07)
 
-- **Applied Command**: `supabase db push --remote --yes` → Exit `0` (all 7 pending migrations `20261204000000`–`20261206000000` applied cleanly to `NetSense (mclsqtozlkyhqgrbxolt)`).
+- **Applied Command**: `supabase db push --remote --yes` → Exit `0` (all 7 pending migrations `20261204000000`–`20261206000000` applied cleanly to `NetSense (<production-project-ref>)`).
 - **Remote Migration Sync (`supabase migration list --remote`)**: `FIXED AND VERIFIED` — all 10 migrations (`20261001000000` through `20261206000000`) match `local === remote`.
 - **Tables & Indexes (`supabase inspect db table-stats --remote`, `index-stats --remote`)**:
   - `FIXED AND VERIFIED`: `public.connectivity_cell_levels`, `public.connectivity_level_history`, and `public.analytics_runs` exist.

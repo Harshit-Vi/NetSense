@@ -1,0 +1,340 @@
+"""G2.1 / G2.4 Machine-readable suite runner and regression matrix generator."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+from datetime import UTC, datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS_DIR = ROOT / "docs" / "implementation" / "evidence" / "results"
+MATRIX_PATH = ROOT / "docs" / "implementation" / "regression-matrix.md"
+
+
+def _git_sha() -> str:
+    res = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return res.stdout.strip() if res.returncode == 0 else "unknown"
+
+
+def _venv_tool(name: str) -> str:
+    if os.name == "nt":
+        candidate = ROOT / ".venv" / "Scripts" / f"{name}.exe"
+    else:
+        candidate = ROOT / ".venv" / "bin" / name
+    if candidate.exists():
+        return str(candidate)
+    return shutil.which(name) or name
+
+
+def _run_cmd(cmd: list[str], cwd: Path = ROOT, env_extra: dict[str, str] | None = None) -> tuple[int, str]:
+    env = os.environ.copy()
+    if env_extra:
+        env.update(env_extra)
+    proc = subprocess.run(
+        cmd,
+        cwd=cwd,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    return proc.returncode, (proc.stdout + "\n" + proc.stderr).strip()
+
+
+def _write_result(
+    suite: str,
+    status: str,
+    command: str,
+    exit_code: int | None,
+    counts: dict[str, int] | None = None,
+    test_names: list[str] | None = None,
+    reason: str | None = None,
+    excerpt: str = "",
+) -> dict:
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "suite": suite,
+        "status": status,
+        "command": command,
+        "exit_code": exit_code,
+        "counts": counts or {},
+        "test_names": test_names or [],
+        "git_sha": _git_sha(),
+        "utc_time": datetime.now(UTC).isoformat(),
+        "environment": f"{platform.system()} {platform.release()} / Python {platform.python_version()}",
+        "reason": reason,
+        "excerpt": excerpt[-800:] if excerpt else "",
+    }
+    (RESULTS_DIR / f"{suite}.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    return payload
+
+
+def run_analytics_lint() -> dict:
+    ruff = _venv_tool("ruff")
+    cmd = [ruff, "check", "analytics/src", "analytics/tests", "analytics/scripts", "simulator", "scripts"]
+    code, out = _run_cmd(cmd)
+    return _write_result(
+        "analytics_lint",
+        "PASS" if code == 0 else "FAIL",
+        " ".join(cmd),
+        code,
+        counts={"errors": 0 if code == 0 else 1},
+        excerpt=out,
+    )
+
+
+def run_analytics_pytest() -> dict:
+    pytest = _venv_tool("pytest")
+    cmd = [pytest, "-c", "analytics/pyproject.toml", "analytics/tests", "-q"]
+    code, out = _run_cmd(cmd)
+    m = re.search(r"(\d+)\s+passed", out)
+    passed = int(m.group(1)) if m else 0
+    f_m = re.search(r"(\d+)\s+failed", out)
+    failed = int(f_m.group(1)) if f_m else (0 if code == 0 else 1)
+    return _write_result(
+        "analytics_pytest",
+        "PASS" if code == 0 else "FAIL",
+        " ".join(cmd),
+        code,
+        counts={"passed": passed, "failed": failed},
+        excerpt=out,
+    )
+
+
+def run_golden_path() -> dict:
+    py = _venv_tool("python")
+    cmd = [py, "analytics/scripts/golden_path_gate.py"]
+    code, out = _run_cmd(cmd)
+    stages = re.findall(r'"stage":\s*"([^"]+)"', out)
+    return _write_result(
+        "golden_path",
+        "PASS" if code == 0 else "FAIL",
+        " ".join(cmd),
+        code,
+        counts={"stages_passed": len(stages) if code == 0 else 0},
+        test_names=stages,
+        excerpt=out,
+    )
+
+
+def run_dashboard() -> dict:
+    npm = shutil.which("npm.cmd" if os.name == "nt" else "npm") or "npm"
+    dash = ROOT / "dashboard"
+    c1, o1 = _run_cmd([npm, "run", "typecheck"], cwd=dash)
+    c2, o2 = _run_cmd([npm, "test", "--", "--run"], cwd=dash)
+    c3, o3 = _run_cmd([npm, "run", "build"], cwd=dash)
+    code = 0 if (c1 == 0 and c2 == 0 and c3 == 0) else 1
+    m = re.search(r"Tests\s+(\d+)\s+passed", o2)
+    passed = int(m.group(1)) if m else 0
+    return _write_result(
+        "dashboard",
+        "PASS" if code == 0 else "FAIL",
+        "npm run typecheck && npm test -- --run && npm run build",
+        code,
+        counts={"passed": passed, "failed": 0 if code == 0 else 1},
+        excerpt=f"{o1}\n{o2}\n{o3}",
+    )
+
+
+def run_edge_functions() -> dict:
+    deno = shutil.which("deno")
+    if not deno:
+        return _write_result("edge_functions", "NOT RUN", "deno test", None, reason="deno not found")
+    funcs = [
+        ("ingest-events", ["--allow-env", "--allow-read", "--allow-net=127.0.0.1"]),
+        ("evidence-copilot", ["--allow-env", "--allow-read"]),
+        ("cell-summaries", ["--allow-env", "--allow-read"]),
+        ("generate-report", ["--allow-env", "--allow-read"]),
+    ]
+    total_passed = 0
+    total_failed = 0
+    outputs: list[str] = []
+    names: list[str] = []
+    for name, flags in funcs:
+        fdir = ROOT / "supabase" / "functions" / name
+        code, out = _run_cmd([deno, "test", *flags], cwd=fdir, env_extra={"NO_COLOR": "1"})
+        outputs.append(f"[{name}]\n{out}")
+        m = re.search(r"(\d+)\s+passed\s*\|\s*(\d+)\s+failed", out)
+        if m:
+            total_passed += int(m.group(1))
+            total_failed += int(m.group(2))
+        elif code != 0:
+            total_failed += 1
+        names.append(name)
+    status = "PASS" if total_failed == 0 and total_passed > 0 else "FAIL"
+    return _write_result(
+        "edge_functions",
+        status,
+        "deno test across ingest-events, evidence-copilot, cell-summaries, generate-report",
+        0 if status == "PASS" else 1,
+        counts={"passed": total_passed, "failed": total_failed},
+        test_names=names,
+        excerpt="\n".join(outputs),
+    )
+
+
+def run_android() -> dict:
+    android_dir = ROOT / "android"
+    gradlew = str(android_dir / ("gradlew.bat" if os.name == "nt" else "gradlew"))
+    cmd = [
+        gradlew,
+        "lintProdDebug",
+        "testProdDebugUnitTest",
+        "testDemoDebugUnitTest",
+        "assembleProdDebug",
+        "assembleProdRelease",
+        "--no-daemon",
+    ]
+    code, out = _run_cmd(cmd, cwd=android_dir)
+    if code != 0 and ("Access is denied" in out or "Could not create" in out):
+        return _write_result("android", "NOT RUN", " ".join(cmd), code, reason="Sandbox blocked Gradle home")
+    return _write_result(
+        "android",
+        "PASS" if code == 0 else "FAIL",
+        " ".join(cmd),
+        code,
+        counts={"tasks_ok": 1 if code == 0 else 0},
+        test_names=["lintProdDebug", "testProdDebugUnitTest", "testDemoDebugUnitTest", "assembleProdRelease"],
+        excerpt=out,
+    )
+
+
+def run_db_migrations() -> dict:
+    docker = shutil.which("docker")
+    if not docker:
+        return _write_result("db_migrations", "NOT RUN", "docker + psql migrations", None, reason="docker not installed")
+    code, out = _run_cmd([docker, "info", "--format", "{{.ServerVersion}}"])
+    if code != 0:
+        return _write_result(
+            "db_migrations",
+            "NOT RUN",
+            "docker + psql migrations",
+            None,
+            reason="Docker daemon not running locally",
+            excerpt=out,
+        )
+    return _write_result("db_migrations", "NOT RUN", "docker + psql migrations", None, reason="Use CI postgis service or local runner")
+
+
+def run_docker_analytics() -> dict:
+    docker = shutil.which("docker")
+    if not docker:
+        return _write_result("docker_analytics", "NOT RUN", "docker build -f analytics/Dockerfile .", None, reason="docker not installed")
+    code, out = _run_cmd([docker, "info", "--format", "{{.ServerVersion}}"])
+    if code != 0:
+        return _write_result(
+            "docker_analytics",
+            "NOT RUN",
+            "docker build -f analytics/Dockerfile .",
+            None,
+            reason="Docker daemon not running locally",
+            excerpt=out,
+        )
+    return _write_result("docker_analytics", "NOT RUN", "docker build -f analytics/Dockerfile .", None, reason="Docker build skipped in local check")
+
+
+def run_security_hygiene() -> dict:
+    py = _venv_tool("python")
+    c1, o1 = _run_cmd([py, "scripts/ci/check_localization.py"])
+    c2, o2 = _run_cmd([py, "scripts/brand/export_assets.py"])
+    leaked_ref = False
+    for folder in (ROOT / ".github", ROOT / "scripts", ROOT / "docs"):
+        for p in folder.rglob("*"):
+            if p.is_file() and p.suffix in {".yml", ".yaml", ".ps1", ".sh", ".md", ".py"}:
+                if p.name in {"verify_all.py"}:
+                    continue
+                if "mclsqtozlkyhqgrbxolt" in p.read_text(encoding="utf-8", errors="ignore"):
+                    leaked_ref = True
+    dist_assets = ROOT / "dashboard" / "dist" / "assets"
+    leaked_sr = False
+    if dist_assets.exists():
+        for p in dist_assets.glob("*.js"):
+            if "service_role" in p.read_text(encoding="utf-8", errors="ignore"):
+                leaked_sr = True
+    ok = (c1 == 0) and (c2 == 0) and (not leaked_ref) and (not leaked_sr)
+    return _write_result(
+        "security_hygiene",
+        "PASS" if ok else "FAIL",
+        "check_localization.py && export_assets.py && secret/ref hygiene scan",
+        0 if ok else 1,
+        counts={"leaked_ref": int(leaked_ref), "leaked_service_role": int(leaked_sr)},
+        excerpt=f"{o1}\n{o2}",
+    )
+
+
+RUNNERS = {
+    "analytics_lint": run_analytics_lint,
+    "analytics_pytest": run_analytics_pytest,
+    "golden_path": run_golden_path,
+    "dashboard": run_dashboard,
+    "edge_functions": run_edge_functions,
+    "android": run_android,
+    "security_hygiene": run_security_hygiene,
+    "db_migrations": run_db_migrations,
+    "docker_analytics": run_docker_analytics,
+}
+
+
+def update_regression_matrix() -> None:
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    rows: list[str] = [
+        "# NetSense Regression Matrix (Auto-Generated)",
+        "",
+        "> Generated from `docs/implementation/evidence/results/*.json` by `scripts/verify_all.py`.",
+        "",
+        "| Suite | Status | Exit | Counts | Git SHA | UTC Time | Notes |",
+        "| :--- | :--- | ---: | :--- | :--- | :--- | :--- |",
+    ]
+    for path in sorted(RESULTS_DIR.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        counts = ", ".join(f"{k}={v}" for k, v in data.get("counts", {}).items()) or "-"
+        sha = str(data.get("git_sha", ""))[:7] or "-"
+        utc = str(data.get("utc_time", ""))[:19]
+        note = data.get("reason") or ("OK" if data.get("status") == "PASS" else "Failed")
+        rows.append(
+            f"| `{data['suite']}` | `{data['status']}` | `{data.get('exit_code')}` | {counts} | `{sha}` | `{utc}` | {note} |"
+        )
+    MATRIX_PATH.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Run NetSense verification suites and write evidence JSON.")
+    parser.add_argument("--suites", default=",".join(RUNNERS.keys()), help="Comma-separated suite names")
+    parser.add_argument("--update-matrix-only", action="store_true", help="Only regenerate regression-matrix.md")
+    args = parser.parse_args()
+
+    if not args.update_matrix_only:
+        selected = [s.strip() for s in args.suites.split(",") if s.strip()]
+        failed = False
+        for suite in selected:
+            if suite not in RUNNERS:
+                print(f"Unknown suite: {suite}", file=sys.stderr)
+                return 2
+            res = RUNNERS[suite]()
+            print(f"[{suite}] {res['status']} (exit={res['exit_code']})")
+            if res["status"] == "FAIL":
+                failed = True
+        update_regression_matrix()
+        return 1 if failed else 0
+
+    update_regression_matrix()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

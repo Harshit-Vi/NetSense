@@ -32,8 +32,7 @@ jobs:
             echo "ERROR: DEMO DATA found in prod source set"
             exit 1
           fi
-          test -s android/app/src/main/res/values/strings.xml
-          test -s android/app/src/main/res/values-hi/strings.xml
+          python3 scripts/ci/check_localization.py
       - name: Run Android Lint, Unit Tests and Prod Release Build
         working-directory: android
         run: |

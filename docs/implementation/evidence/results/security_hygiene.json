@@ -1,0 +1,16 @@
+{
+  "suite": "security_hygiene",
+  "status": "PASS",
+  "command": "check_localization.py && export_assets.py && secret/ref hygiene scan",
+  "exit_code": 0,
+  "counts": {
+    "leaked_ref": 0,
+    "leaked_service_role": 0
+  },
+  "test_names": [],
+  "git_sha": "7238e93e3a10d498ddcc667a6c857825e578b9bf",
+  "utc_time": "2026-12-08T07:26:53.828777+00:00",
+  "environment": "Windows 11 / Python 3.14.4",
+  "reason": null,
+  "excerpt": "values-hi/strings.xml: well-formed XML, 0/84 keys, unreviewed=0\nvalues/strings.xml: well-formed XML, 84 keys\n{\"sources\": [\"logo.svg\", \"logo-wordmark.svg\"], \"approved_reference\": \"assets/netsense-approved-app-icon.jpg\", \"targets\": {\"store_icon_px\": [512, 512], \"feature_graphic_px\": [1024, 500], \"monochrome_adaptive_icon\": \"android/app/src/main/res/drawable/ic_launcher_monochrome.xml\"}}"
+}

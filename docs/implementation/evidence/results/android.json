@@ -1,0 +1,20 @@
+{
+  "suite": "android",
+  "status": "PASS",
+  "command": "C:\\Users\\rishu\\GitHub\\NetSense\\android\\gradlew.bat lintProdDebug testProdDebugUnitTest testDemoDebugUnitTest assembleProdDebug assembleProdRelease --no-daemon",
+  "exit_code": 0,
+  "counts": {
+    "tasks_ok": 1
+  },
+  "test_names": [
+    "lintProdDebug",
+    "testProdDebugUnitTest",
+    "testDemoDebugUnitTest",
+    "assembleProdRelease"
+  ],
+  "git_sha": "7238e93e3a10d498ddcc667a6c857825e578b9bf",
+  "utc_time": "2026-12-08T07:26:53.168027+00:00",
+  "environment": "Windows 11 / Python 3.14.4",
+  "reason": null,
+  "excerpt": "\n> Task :app:mergeProdReleaseAssets UP-TO-DATE\n> Task :app:compressProdReleaseAssets UP-TO-DATE\n> Task :app:extractProdReleaseVersionControlInfo UP-TO-DATE\n> Task :app:processApplicationManifestProdReleaseForBundle UP-TO-DATE\n> Task :app:bundleProdReleaseResources UP-TO-DATE\n> Task :app:shrinkProdReleaseRes UP-TO-DATE\n> Task :app:optimizeProdReleaseResources UP-TO-DATE\n> Task :app:collectProdReleaseDependencies UP-TO-DATE\n> Task :app:sdkProdReleaseDependencyData UP-TO-DATE\n> Task :app:writeProdReleaseAppMetadata UP-TO-DATE\n> Task :app:writeProdReleaseSigningConfigVersions UP-TO-DATE\n> Task :app:packageProdRelease UP-TO-DATE\n> Task :app:createProdReleaseApkListingFileRedirect UP-TO-DATE\n> Task :app:assembleProdRelease\n\nBUILD SUCCESSFUL in 26s\n133 actionable tasks: 3 executed, 130 up-to-date"
+}

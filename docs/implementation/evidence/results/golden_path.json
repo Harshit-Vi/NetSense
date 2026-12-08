@@ -1,0 +1,30 @@
+{
+  "suite": "golden_path",
+  "status": "PASS",
+  "command": "C:\\Users\\rishu\\GitHub\\NetSense\\.venv\\Scripts\\python.exe analytics/scripts/golden_path_gate.py",
+  "exit_code": 0,
+  "counts": {
+    "stages_passed": 14
+  },
+  "test_names": [
+    "S1-SIMULATOR",
+    "S2-SCHEMA",
+    "S3-INGEST",
+    "S4-DB",
+    "S5-ANALYTICS",
+    "S6-PUBLISH",
+    "S7-RETRIEVAL",
+    "S8-ANSWER",
+    "S9-DASHBOARD",
+    "S10-FAILURE",
+    "S11-CONNECTIVITY-LEVELS",
+    "S12-HISTORY-MERGE-SAFETY",
+    "S13-REPORT-CONTRACT",
+    "S14-LEVEL-LIFECYCLE"
+  ],
+  "git_sha": "7238e93e3a10d498ddcc667a6c857825e578b9bf",
+  "utc_time": "2026-12-08T07:25:57.789960+00:00",
+  "environment": "Windows 11 / Python 3.14.4",
+  "reason": null,
+  "excerpt": "hed\": 9\n    },\n    {\n      \"stage\": \"S7-RETRIEVAL\",\n      \"status\": \"pass\",\n      \"mode\": \"double-backed\"\n    },\n    {\n      \"stage\": \"S8-ANSWER\",\n      \"status\": \"pass\",\n      \"mode\": \"double-backed\"\n    },\n    {\n      \"stage\": \"S9-DASHBOARD\",\n      \"status\": \"pass\",\n      \"mode\": \"real\"\n    },\n    {\n      \"stage\": \"S10-FAILURE\",\n      \"status\": \"pass\",\n      \"mode\": \"real\"\n    },\n    {\n      \"stage\": \"S11-CONNECTIVITY-LEVELS\",\n      \"status\": \"pass\",\n      \"mode\": \"real\",\n      \"count\": 5\n    },\n    {\n      \"stage\": \"S12-HISTORY-MERGE-SAFETY\",\n      \"status\": \"pass\",\n      \"mode\": \"real\"\n    },\n    {\n      \"stage\": \"S13-REPORT-CONTRACT\",\n      \"status\": \"pass\",\n      \"mode\": \"real\"\n    },\n    {\n      \"stage\": \"S14-LEVEL-LIFECYCLE\",\n      \"status\": \"pass\",\n      \"mode\": \"real\"\n    }\n  ]\n}"
+}

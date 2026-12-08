@@ -21,7 +21,7 @@ class AndroidPreferencesStorage(context: Context) : PreferencesStorage {
 }
 
 data class UserSettings(
-    val uploadWifiOnly: Boolean = true,
+    val uploadWifiOnly: Boolean = false,
     val uploadChargingOnly: Boolean = false,
     val lowDataMode: Boolean = false,
     val lastManualSyncEpochMs: Long = 0L
@@ -32,7 +32,7 @@ class SettingsStore(
     private val clockMs: () -> Long = { System.currentTimeMillis() }
 ) {
     fun load(): UserSettings = UserSettings(
-        uploadWifiOnly = storage.getBoolean(KEY_WIFI_ONLY, true),
+        uploadWifiOnly = storage.getBoolean(KEY_WIFI_ONLY, false),
         uploadChargingOnly = storage.getBoolean(KEY_CHARGING_ONLY, false),
         lowDataMode = storage.getBoolean(KEY_LOW_DATA, false),
         lastManualSyncEpochMs = storage.getLong(KEY_LAST_SYNC_MS, 0L)

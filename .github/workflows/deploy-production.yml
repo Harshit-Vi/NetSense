@@ -8,10 +8,10 @@ on:
         required: true
         default: "true"
         type: boolean
-      project_ref:
-        description: "Allow-listed production project ref"
+      environment_name:
+        description: "Target environment (production)"
         required: true
-        default: "mclsqtozlkyhqgrbxolt"
+        default: "production"
         type: string
 
 permissions:
@@ -27,17 +27,18 @@ jobs:
       - name: Guard project ref and deploy
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF_PRODUCTION: ${{ vars.SUPABASE_PROJECT_REF_PRODUCTION }}
         run: |
-          if [ "${{ inputs.project_ref }}" != "mclsqtozlkyhqgrbxolt" ]; then
-            echo "Refusing unexpected project ref"
+          if [ -z "$SUPABASE_PROJECT_REF_PRODUCTION" ]; then
+            echo "SUPABASE_PROJECT_REF_PRODUCTION variable is not configured"
             exit 1
           fi
           if [ "${{ inputs.dry_run }}" = "true" ]; then
-            echo "[DRY RUN] Would deploy to ${{ inputs.project_ref }}"
+            echo "[DRY RUN] Would deploy to configured production project ref"
           else
-            supabase link --project-ref "${{ inputs.project_ref }}"
+            supabase link --project-ref "$SUPABASE_PROJECT_REF_PRODUCTION"
             supabase db push --yes
             for fn in ingest-events evidence-copilot cell-summaries generate-report; do
-              supabase functions deploy "$fn" --project-ref "${{ inputs.project_ref }}"
+              supabase functions deploy "$fn" --project-ref "$SUPABASE_PROJECT_REF_PRODUCTION"
             done
           fi

@@ -13,6 +13,26 @@ val localProps = Properties().apply {
 val ingestUrl: String = (localProps.getProperty("NETSENSE_INGEST_URL") ?: "").trim()
 val supabaseAnonKey: String = (localProps.getProperty("NETSENSE_ANON_KEY") ?: "").trim()
 
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val releaseStoreFile: String? = (keystoreProps.getProperty("storeFile")
+    ?: System.getenv("NETSENSE_KEYSTORE_PATH"))?.trim()?.takeIf { it.isNotEmpty() }
+val releaseStorePassword: String? = (keystoreProps.getProperty("storePassword")
+    ?: System.getenv("NETSENSE_KEYSTORE_PASSWORD"))?.trim()?.takeIf { it.isNotEmpty() }
+val releaseKeyAlias: String? = (keystoreProps.getProperty("keyAlias")
+    ?: System.getenv("NETSENSE_KEY_ALIAS"))?.trim()?.takeIf { it.isNotEmpty() }
+val releaseKeyPassword: String? = (keystoreProps.getProperty("keyPassword")
+    ?: System.getenv("NETSENSE_KEY_PASSWORD"))?.trim()?.takeIf { it.isNotEmpty() }
+val hasReleaseSigning = releaseStoreFile != null &&
+    releaseStorePassword != null &&
+    releaseKeyAlias != null &&
+    releaseKeyPassword != null
+
+val appVersionName: String = (System.getenv("NETSENSE_VERSION_NAME") ?: "0.1.0").trim()
+val appVersionCode: Int = (System.getenv("NETSENSE_VERSION_CODE")?.toIntOrNull() ?: 1).coerceAtLeast(1)
+
 android {
     namespace = "com.netsense.rci"
     compileSdk = 34
@@ -21,11 +41,22 @@ android {
         applicationId = "com.netsense.rci"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "INGEST_URL", "\"$ingestUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     flavorDimensions += "environment"
@@ -53,6 +84,11 @@ android {
 
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                logger.lifecycle("NetSense: No keystore.properties or NETSENSE_KEYSTORE_* env vars; release build will be unsigned.")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

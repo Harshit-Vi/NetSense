@@ -1,0 +1,4 @@
+# NetSense Code Owners for Data Contracts & Database Migrations
+/schemas/ @Harshit-Vi
+/supabase/migrations/ @Harshit-Vi
+/supabase/scripts/ @Harshit-Vi

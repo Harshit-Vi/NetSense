@@ -25,9 +25,13 @@ class InsightsSettingsAndShareTest {
     @Test
     fun settingsStorePersistsTogglesAndRateLimitsManualSync() {
         var nowMs = 100_000L
-        val store = SettingsStore(InMemoryPreferencesStorage(), clockMs = { nowMs })
+        val backing = InMemoryPreferencesStorage()
+        val store = SettingsStore(backing, clockMs = { nowMs })
 
-        assertTrue(store.load().uploadWifiOnly)
+        // OD-2: Wi-Fi-only defaults to false on first install so rural mobile-data uploads work.
+        assertFalse(store.load().uploadWifiOnly)
+        store.setUploadWifiOnly(true)
+        assertTrue(SettingsStore(backing, clockMs = { nowMs }).load().uploadWifiOnly)
         store.setUploadWifiOnly(false)
         store.setUploadChargingOnly(true)
         store.setLowDataMode(true)

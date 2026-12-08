@@ -1,0 +1,21 @@
+{
+  "suite": "edge_functions",
+  "status": "PASS",
+  "command": "deno test across ingest-events, evidence-copilot, cell-summaries, generate-report",
+  "exit_code": 0,
+  "counts": {
+    "passed": 29,
+    "failed": 0
+  },
+  "test_names": [
+    "ingest-events",
+    "evidence-copilot",
+    "cell-summaries",
+    "generate-report"
+  ],
+  "git_sha": "7238e93e3a10d498ddcc667a6c857825e578b9bf",
+  "utc_time": "2026-12-08T07:26:25.609479+00:00",
+  "environment": "Windows 11 / Python 3.14.4",
+  "reason": null,
+  "excerpt": "-\nWP16 60-case recorded evaluation: 100% citation validity & 100% numeric grounding ... ok (29ms)\n\nok | 16 passed | 0 failed (330ms)\n[cell-summaries]\nrunning 4 tests from ./cell_summaries_test.ts\nrejects invalid prefix and returns valid prefix envelope without sub-evidence rows ... ok (49ms)\nsupports regions mode and enforces hard row cap ... ok (1ms)\nenforces rate limiting with 429 and Retry-After ... ok (1ms)\ntest_trend_mode_contract validates params and filters sub-evidence history ... ok (757\u00b5s)\n\nok | 4 passed | 0 failed (60ms)\n[generate-report]\nrunning 2 tests from ./report_test.ts\ngenerate-report returns deterministic report with caveats and no raw identifiers ... ok (29ms)\ngenerate-report rejects invalid prefix and period_days with 400 ... ok (730\u00b5s)\n\nok | 2 passed | 0 failed (37ms)"
+}
