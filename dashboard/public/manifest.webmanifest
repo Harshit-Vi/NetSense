@@ -1,0 +1,15 @@
+{
+  "name": "NetSense Rural Connectivity Intelligence",
+  "short_name": "NetSense",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#e8f0f2",
+  "theme_color": "#168c89",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -66,3 +66,14 @@ def test_label_only_status_without_evidence_scores_zero(tmp_path: Path) -> None:
     scores = compute_scores(repo_root=repo, head_sha="cur_sha")
     assert scores["internal_completion_pct"] == 0.0
     assert scores["agent_readiness_points"] == 0
+
+
+def test_plain_readme_file_as_evidence_scores_zero(tmp_path: Path) -> None:
+    (tmp_path / "README.md").write_text("# NetSense\n", encoding="utf-8")
+    tracker = "### G0\n- [x] G0.1 | evidence: README.md\n"
+    repo = _setup_repo(tmp_path, tracker)
+    scores = compute_scores(repo_root=repo, head_sha="cur_sha")
+    assert scores["work_packages"]["G0"]["verified"] == 0
+    assert scores["work_packages"]["G0"]["unverified_reasons"]["G0.1"] == (
+        "plain_file_not_accepted_as_evidence"
+    )

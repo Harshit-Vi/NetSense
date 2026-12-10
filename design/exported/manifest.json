@@ -3,6 +3,16 @@
     "logo.svg",
     "logo-wordmark.svg"
   ],
+  "png_exports": [
+    "icon-512.png",
+    "feature-1024x500.png"
+  ],
+  "checksums_sha256": {
+    "feature-1024x500.png": "cfb3d141b6261a62cd502789b1e23fc7c31c44a0ef2ad6f4923080b3ed390452",
+    "icon-512.png": "2e2b165e2c37e4f38427cb1b826fd787ae2776e466b11fddea188b702b2c0807",
+    "logo-wordmark.svg": "5a01f8095769ae0d2f0e4e361bcb0db3789e1f28283f32d33ae8b448fa7febe9",
+    "logo.svg": "bc02886e2105ac856c0ad4574ad1871cf1e62d5be33919d11277715d80247472"
+  },
   "approved_reference": "assets/netsense-approved-app-icon.jpg",
   "targets": {
     "store_icon_px": [

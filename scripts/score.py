@@ -12,7 +12,17 @@ TRACKER = ROOT / "docs" / "implementation" / "RELEASE-TRACKER.md"
 RESULTS_DIR = ROOT / "docs" / "implementation" / "evidence" / "results"
 OWNER_DIR = ROOT / "docs" / "implementation" / "evidence" / "owner"
 
-WEIGHTS: dict[str, int] = {
+H_WEIGHTS: dict[str, int] = {
+    "H0": 8,
+    "A": 22,
+    "D": 16,
+    "B": 14,
+    "S": 14,
+    "V": 14,
+    "P": 12,
+}
+
+G_WEIGHTS: dict[str, int] = {
     "G0": 10,
     "G1": 6,
     "G2": 8,
@@ -24,6 +34,8 @@ WEIGHTS: dict[str, int] = {
     "G8": 10,
     "G9": 12,
 }
+
+WEIGHTS: dict[str, int] = G_WEIGHTS
 
 AGENT_READINESS_MAX = 50
 OWNER_READINESS_MAX = 50
@@ -62,14 +74,15 @@ def current_git_sha(repo_root: Path = ROOT) -> str:
 
 
 def _evidence_valid(evidence_rel: str, repo_root: Path, head_sha: str) -> tuple[bool, str]:
-    ev_path = repo_root / evidence_rel.strip()
+    norm = evidence_rel.strip().replace("\\", "/")
+    ev_path = repo_root / norm
     if not ev_path.exists() or not ev_path.is_file():
         return False, "missing_evidence"
     if ev_path.stat().st_size == 0:
         return False, "empty_evidence"
 
-    # Result JSON files must be PASS, exit_code == 0, and match current HEAD SHA.
-    if ev_path.suffix == ".json" and "evidence/results" in evidence_rel.replace("\\", "/"):
+    # V2 (H-04): Only machine-generated result JSON files or validated OA-*.md owner files count.
+    if norm.startswith("docs/implementation/evidence/results/") and ev_path.suffix == ".json":
         try:
             data = json.loads(ev_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
@@ -78,7 +91,13 @@ def _evidence_valid(evidence_rel: str, repo_root: Path, head_sha: str) -> tuple[
             return False, "suite_not_pass"
         if head_sha and data.get("git_sha") != head_sha:
             return False, "stale_sha"
-    return True, "ok"
+        return True, "ok"
+
+    if norm.startswith("docs/implementation/evidence/owner/") and ev_path.name.startswith("OA-"):
+        ok, _ = validate_owner_evidence(ev_path)
+        return (True, "ok") if ok else (False, "invalid_owner_evidence")
+
+    return False, "plain_file_not_accepted_as_evidence"
 
 
 def validate_owner_evidence(path: Path) -> tuple[bool, str | None]:
@@ -113,15 +132,17 @@ def compute_scores(repo_root: Path = ROOT, head_sha: str | None = None) -> dict:
     sha = head_sha if head_sha is not None else current_git_sha(repo_root)
 
     text = tracker_path.read_text(encoding="utf-8")
-    section_re = re.compile(r"^###\s+(G\d+)\b.*$", re.MULTILINE)
+    section_re = re.compile(r"^###\s+([A-Z]\d*)\b.*$", re.MULTILINE)
     matches = list(section_re.finditer(text))
+    found_keys = {m.group(1) for m in matches}
+    active_weights = H_WEIGHTS if (found_keys & set(H_WEIGHTS)) else G_WEIGHTS
 
     wp_breakdown: dict[str, dict] = {}
     internal_pts = 0.0
 
     for idx, match in enumerate(matches):
         wp = match.group(1)
-        if wp not in WEIGHTS:
+        if wp not in active_weights:
             continue
         start = match.end()
         end = matches[idx + 1].start() if idx + 1 < len(matches) else len(text)
@@ -145,7 +166,7 @@ def compute_scores(repo_root: Path = ROOT, head_sha: str | None = None) -> dict:
             else:
                 reasons[cid] = reason
 
-        weight = WEIGHTS[wp]
+        weight = active_weights[wp]
         earned = (weight * (verified / total)) if total > 0 else 0.0
         internal_pts += earned
         wp_breakdown[wp] = {

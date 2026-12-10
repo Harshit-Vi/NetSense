@@ -20,7 +20,16 @@ def test_dependabot_config_enforces_monthly_groups_and_major_ignores() -> None:
         assert entry.get("groups"), f"{eco} must define dependency groups"
 
     npm_ignores = {i["dependency-name"]: i["update-types"] for i in ecosystems["npm"]["ignore"]}
-    for pkg in ("react", "react-dom", "typescript", "vite", "vitest", "@vitejs/plugin-react"):
+    for pkg in (
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom",
+        "typescript",
+        "vite",
+        "vitest",
+        "@vitejs/plugin-react",
+    ):
         assert "version-update:semver-major" in npm_ignores[pkg]
 
     gradle_ignores = {

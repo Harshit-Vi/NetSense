@@ -37,3 +37,7 @@ jobs:
             echo "Found service_role in production bundle"
             exit 1
           fi
+          main_js=$(ls dist/assets/index-*.js | head -n 1)
+          gzip_bytes=$(gzip -c "$main_js" | wc -c)
+          echo "Initial JS gzip size: $gzip_bytes bytes ($main_js)"
+          test "$gzip_bytes" -le 102400

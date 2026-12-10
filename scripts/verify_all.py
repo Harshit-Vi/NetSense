@@ -19,14 +19,17 @@ MATRIX_PATH = ROOT / "docs" / "implementation" / "regression-matrix.md"
 
 
 def _git_sha() -> str:
-    res = subprocess.run(
-        ["git", "rev-parse", "HEAD"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return res.stdout.strip() if res.returncode == 0 else "unknown"
+    try:
+        res = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return res.stdout.strip() if res.returncode == 0 else "unknown"
+    except OSError:
+        return "unknown"
 
 
 def _venv_tool(name: str) -> str:
@@ -39,21 +42,26 @@ def _venv_tool(name: str) -> str:
     return shutil.which(name) or name
 
 
-def _run_cmd(cmd: list[str], cwd: Path = ROOT, env_extra: dict[str, str] | None = None) -> tuple[int, str]:
+def _run_cmd(
+    cmd: list[str], cwd: Path = ROOT, env_extra: dict[str, str] | None = None
+) -> tuple[int | None, str]:
     env = os.environ.copy()
     if env_extra:
         env.update(env_extra)
-    proc = subprocess.run(
-        cmd,
-        cwd=cwd,
-        env=env,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
-    return proc.returncode, (proc.stdout + "\n" + proc.stderr).strip()
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=cwd,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        return proc.returncode, (proc.stdout + "\n" + proc.stderr).strip()
+    except OSError as exc:
+        return None, f"{type(exc).__name__}: {exc}"
 
 
 def _write_result(
@@ -139,7 +147,8 @@ def run_dashboard() -> dict:
     c2, o2 = _run_cmd([npm, "test", "--", "--run"], cwd=dash)
     c3, o3 = _run_cmd([npm, "run", "build"], cwd=dash)
     code = 0 if (c1 == 0 and c2 == 0 and c3 == 0) else 1
-    m = re.search(r"Tests\s+(\d+)\s+passed", o2)
+    clean_o2 = re.sub(r"\x1b\[[0-9;]*m", "", o2)
+    m = re.search(r"Tests\s+(\d+)\s+passed", clean_o2)
     passed = int(m.group(1)) if m else 0
     return _write_result(
         "dashboard",
@@ -190,25 +199,44 @@ def run_edge_functions() -> dict:
 
 def run_android() -> dict:
     android_dir = ROOT / "android"
-    gradlew = str(android_dir / ("gradlew.bat" if os.name == "nt" else "gradlew"))
-    cmd = [
-        gradlew,
+    if os.name == "nt":
+        cmd = [str(android_dir / "gradlew.bat")]
+    else:
+        cmd = ["sh", str(android_dir / "gradlew")]
+    cmd.extend([
         "lintProdDebug",
         "testProdDebugUnitTest",
         "testDemoDebugUnitTest",
         "assembleProdDebug",
         "assembleProdRelease",
         "--no-daemon",
-    ]
+    ])
     code, out = _run_cmd(cmd, cwd=android_dir)
+    if code is None:
+        return _write_result("android", "NOT RUN", " ".join(cmd), None, reason=out)
     if code != 0 and ("Access is denied" in out or "Could not create" in out):
         return _write_result("android", "NOT RUN", " ".join(cmd), code, reason="Sandbox blocked Gradle home")
+
+    # V1 (H-03): Parse JUnit XML counts from testProdDebugUnitTest results
+    junit_tests = 0
+    junit_failures = 0
+    xml_dir = android_dir / "app" / "build" / "test-results" / "testProdDebugUnitTest"
+    if xml_dir.exists():
+        import xml.etree.ElementTree as ET
+        for xml_file in xml_dir.glob("TEST-*.xml"):
+            try:
+                root = ET.parse(xml_file).getroot()
+                junit_tests += int(root.attrib.get("tests", "0"))
+                junit_failures += int(root.attrib.get("failures", "0")) + int(root.attrib.get("errors", "0"))
+            except (ET.ParseError, ValueError):
+                pass
+
     return _write_result(
         "android",
         "PASS" if code == 0 else "FAIL",
         " ".join(cmd),
         code,
-        counts={"tasks_ok": 1 if code == 0 else 0},
+        counts={"junit_tests": junit_tests, "junit_failures": junit_failures, "tasks_ok": 1 if code == 0 else 0},
         test_names=["lintProdDebug", "testProdDebugUnitTest", "testDemoDebugUnitTest", "assembleProdRelease"],
         excerpt=out,
     )
@@ -325,7 +353,10 @@ def main() -> int:
             if suite not in RUNNERS:
                 print(f"Unknown suite: {suite}", file=sys.stderr)
                 return 2
-            res = RUNNERS[suite]()
+            try:
+                res = RUNNERS[suite]()
+            except OSError as exc:
+                res = _write_result(suite, "NOT RUN", suite, None, reason=f"{type(exc).__name__}: {exc}")
             print(f"[{suite}] {res['status']} (exit={res['exit_code']})")
             if res["status"] == "FAIL":
                 failed = True

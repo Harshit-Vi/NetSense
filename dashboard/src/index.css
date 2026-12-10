@@ -31,6 +31,26 @@
   box-sizing: border-box;
 }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  background: var(--ns-navy);
+  color: #ffffff;
+  padding: 8px 14px;
+  z-index: 1000;
+}
+
+.skip-link:focus {
+  left: 8px;
+  top: 8px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ns-primary);
+  outline-offset: 2px;
+}
+
 body {
   margin: 0;
 }

@@ -68,6 +68,7 @@ const SYSTEM_PROMPT = [
 function sanitizeField(value: string, maxLen = 160): string {
   return value
     .normalize("NFKC")
+    // deno-lint-ignore no-control-regex -- intentional zero-width & control-char strip before prompt inclusion
     .replace(/[\u200B-\u200D\uFEFF\u0000-\u001F\u007F]/g, " ")
     .replace(/[<>{}]/g, "")
     .replace(/\s+/g, " ")

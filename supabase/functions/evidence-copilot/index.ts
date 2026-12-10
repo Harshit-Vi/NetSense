@@ -132,6 +132,7 @@ const RESTRICTED_DATA_PATTERN =
 function normalizeQuestion(value: string): string {
   return value
     .normalize("NFKC")
+    // deno-lint-ignore no-control-regex -- intentional zero-width & control-char strip before privacy regex
     .replace(/[\u200B-\u200D\uFEFF\u0000-\u001F\u007F]/g, "")
     .trim();
 }
@@ -139,6 +140,7 @@ function normalizeQuestion(value: string): string {
 function sanitizeText(value: string): string {
   return value
     .normalize("NFKC")
+    // deno-lint-ignore no-control-regex -- intentional zero-width & control-char strip before output
     .replace(/[\u200B-\u200D\uFEFF\u0000-\u001F\u007F]/g, " ")
     .trim();
 }

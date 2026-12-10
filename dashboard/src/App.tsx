@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { AnomalyAlerts } from "./analytics/AnomalyAlerts";
 import { CoverageGaps } from "./analytics/CoverageGaps";
 import { ForecastPanel } from "./analytics/ForecastPanel";
@@ -9,13 +9,17 @@ import { fetchDiagnostics } from "./api/diagnostics";
 import { CellDetailDrawer } from "./components/CellDetailDrawer";
 import { ConnectivityLevelsPanel } from "./components/ConnectivityLevelsPanel";
 import { DiagnosticPanel } from "./components/DiagnosticPanel";
-import { EvidenceCopilot } from "./components/EvidenceCopilot";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { EvidenceLegend } from "./components/EvidenceLegend";
 import { FilterBar } from "./components/FilterBar";
 import { GlossaryAndReportBar } from "./components/GlossaryAndReportBar";
 import { UI_DICTIONARY, UiLocale } from "./i18n/dictionary";
 import { CellMap } from "./map/CellMap";
 import { ConnectivityCellSummary, DiagnosticResult, EvidenceSource, PublicCellStat } from "./types";
+
+const EvidenceCopilot = lazy(() =>
+  import("./components/EvidenceCopilot").then((m) => ({ default: m.EvidenceCopilot }))
+);
 
 type LoadStatus = "loading" | "ready" | "error" | "config_error";
 const STALE_DATA_AGE_MS = 24 * 60 * 60 * 1000;
@@ -228,22 +232,29 @@ export function App() {
       />
       <EvidenceLegend />
 
-      <main className="grid-layout">
-        <div className="col-main">
-          <CellMap
-            diagnostics={filteredDiagnostics}
-            selectedCellId={selectedDiag?.coarse_cell_id ?? null}
-            onSelectCell={setSelectedCellId}
-          />
-          <ConnectivityLevelsPanel
-            cells={connectivityLevels}
-            trends={connectivityTrends}
-            dataAsOf={levelsDataAsOf}
-            pipelineStatus={pipelineStatus}
-          />
-          <PerformanceTrends stats={stats} />
-          <EvidenceCopilot diagnostics={diagnostics} />
-        </div>
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
+      <main id="main-content" className="grid-layout" aria-live="polite">
+        <ErrorBoundary fallbackTitle="Connectivity map and analytics unavailable">
+          <div className="col-main">
+            <CellMap
+              diagnostics={filteredDiagnostics}
+              selectedCellId={selectedDiag?.coarse_cell_id ?? null}
+              onSelectCell={setSelectedCellId}
+            />
+            <ConnectivityLevelsPanel
+              cells={connectivityLevels}
+              trends={connectivityTrends}
+              dataAsOf={levelsDataAsOf}
+              pipelineStatus={pipelineStatus}
+            />
+            <PerformanceTrends stats={stats} />
+            <Suspense fallback={<div className="panel muted">Loading Evidence Copilot…</div>}>
+              <EvidenceCopilot diagnostics={diagnostics} />
+            </Suspense>
+          </div>
+        </ErrorBoundary>
 
         <aside className="col-side">
           <CellDetailDrawer diagnostic={selectedDiag} stat={selectedStat} />

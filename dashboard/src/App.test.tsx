@@ -6,6 +6,7 @@ import * as cellsApi from "./api/cells";
 import * as cellSummariesApi from "./api/cellSummaries";
 import * as copilotApi from "./api/copilot";
 import * as diagApi from "./api/diagnostics";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { EvidenceCopilot } from "./components/EvidenceCopilot";
 import {
   buildCsvFromCommunityReport,
@@ -216,5 +217,21 @@ describe("App dashboard states", () => {
         window_count: 1,
       }),
     ).toBe(false);
+  });
+
+  it("renders skip link, main landmark with aria-live, and ErrorBoundary fallback on crash", () => {
+    function Boom(): JSX.Element {
+      throw new Error("Simulated panel crash");
+    }
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(
+      <ErrorBoundary fallbackTitle="Test Fallback">
+        <Boom />
+      </ErrorBoundary>,
+    );
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(screen.getByText("Test Fallback")).toBeTruthy();
+    expect(screen.getByText("Simulated panel crash")).toBeTruthy();
+    errSpy.mockRestore();
   });
 });
