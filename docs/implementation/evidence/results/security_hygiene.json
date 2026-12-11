@@ -8,8 +8,8 @@
     "leaked_service_role": 0
   },
   "test_names": [],
-  "git_sha": "8d754f6ad58d42b786612efcecd38e0ebee3cd37",
-  "utc_time": "2026-12-10T08:55:22.242785+00:00",
+  "git_sha": "8ad0b8aaaa14a60e5b1417f34930b6894ee45e9f",
+  "utc_time": "2026-12-11T08:58:21.257501+00:00",
   "environment": "Windows 11 / Python 3.14.4",
   "reason": null,
   "excerpt": "trings.xml: well-formed XML, 0/84 keys, unreviewed=0\nvalues/strings.xml: well-formed XML, 84 keys\n{\"sources\": [\"logo.svg\", \"logo-wordmark.svg\"], \"png_exports\": [\"icon-512.png\", \"feature-1024x500.png\"], \"checksums_sha256\": {\"feature-1024x500.png\": \"cfb3d141b6261a62cd502789b1e23fc7c31c44a0ef2ad6f4923080b3ed390452\", \"icon-512.png\": \"2e2b165e2c37e4f38427cb1b826fd787ae2776e466b11fddea188b702b2c0807\", \"logo-wordmark.svg\": \"5a01f8095769ae0d2f0e4e361bcb0db3789e1f28283f32d33ae8b448fa7febe9\", \"logo.svg\": \"bc02886e2105ac856c0ad4574ad1871cf1e62d5be33919d11277715d80247472\"}, \"approved_reference\": \"assets/netsense-approved-app-icon.jpg\", \"targets\": {\"store_icon_px\": [512, 512], \"feature_graphic_px\": [1024, 500], \"monochrome_adaptive_icon\": \"android/app/src/main/res/drawable/ic_launcher_monochrome.xml\"}}"

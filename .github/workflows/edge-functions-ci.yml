@@ -7,15 +7,13 @@ on:
       - 'schemas/**'
       - '.github/workflows/edge-functions-ci.yml'
   pull_request:
-    paths:
-      - 'supabase/functions/**'
-      - 'schemas/**'
 
 permissions:
   contents: read
 
 jobs:
-  test:
+  edge-functions-test:
+    name: edge-functions-test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

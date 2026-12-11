@@ -8,16 +8,13 @@ on:
       - 'simulator/**'
       - '.github/workflows/android-ci.yml'
   pull_request:
-    paths:
-      - 'android/**'
-      - 'schemas/**'
-      - 'simulator/**'
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  android-build:
+    name: android-build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

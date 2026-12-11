@@ -1,16 +1,16 @@
 {
   "suite": "analytics_pytest",
   "status": "PASS",
-  "command": "C:\\Users\\rishu\\GitHub\\NetSense\\.venv\\Scripts\\pytest.exe -c analytics/pyproject.toml analytics/tests -q",
+  "command": "<repo>\\.venv\\Scripts\\pytest.exe -c analytics/pyproject.toml analytics/tests -q",
   "exit_code": 0,
   "counts": {
-    "passed": 75,
+    "passed": 81,
     "failed": 0
   },
   "test_names": [],
-  "git_sha": "8d754f6ad58d42b786612efcecd38e0ebee3cd37",
-  "utc_time": "2026-12-10T08:54:07.691655+00:00",
+  "git_sha": "8ad0b8aaaa14a60e5b1417f34930b6894ee45e9f",
+  "utc_time": "2026-12-11T08:59:45.687713+00:00",
   "environment": "Windows 11 / Python 3.14.4",
   "reason": null,
-  "excerpt": "........................................................................ [ 96%]\n...                                                                      [100%]\n75 passed in 15.31s"
+  "excerpt": "........................................................................ [ 88%]\n.........                                                                [100%]\n81 passed in 18.31s"
 }

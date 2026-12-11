@@ -13,13 +13,14 @@ RESULTS_DIR = ROOT / "docs" / "implementation" / "evidence" / "results"
 OWNER_DIR = ROOT / "docs" / "implementation" / "evidence" / "owner"
 
 H_WEIGHTS: dict[str, int] = {
+    "H": 10,
     "H0": 8,
     "A": 22,
     "D": 16,
-    "B": 14,
-    "S": 14,
+    "B": 12,
+    "S": 12,
     "V": 14,
-    "P": 12,
+    "P": 14,
 }
 
 G_WEIGHTS: dict[str, int] = {

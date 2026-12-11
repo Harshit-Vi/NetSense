@@ -1,7 +1,7 @@
 # NetSense Full-System Regression Audit
 
 **Audit date:** 2026-12-08
-**Repository:** `C:\Users\rishu\GitHub\NetSense`
+**Repository:** `<repo>`
 **Revision:** `8d754f6` (`Harden release workflows and verification`)
 **Branch/status at start:** `main...origin/main`, clean
 **Overall result:** **INCOMPLETE - do not claim complete system stability.** Executed application tests passed after resolving environment restrictions, but database replay and Docker container validation were unavailable. A clean npm install and live GitHub Actions execution were not performed.

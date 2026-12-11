@@ -7,15 +7,13 @@ on:
       - 'schemas/**'
       - '.github/workflows/db-migrations.yml'
   pull_request:
-    paths:
-      - 'supabase/**'
-      - 'schemas/**'
 
 permissions:
   contents: read
 
 jobs:
-  validate:
+  db-validate:
+    name: db-validate
     runs-on: ubuntu-latest
     services:
       postgres:

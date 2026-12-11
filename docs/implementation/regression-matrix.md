@@ -4,12 +4,12 @@
 
 | Suite | Status | Exit | Counts | Git SHA | UTC Time | Notes |
 | :--- | :--- | ---: | :--- | :--- | :--- | :--- |
-| `analytics_lint` | `PASS` | `0` | errors=0 | `8d754f6` | `2026-12-10T08:53:50` | OK |
-| `analytics_pytest` | `PASS` | `0` | passed=75, failed=0 | `8d754f6` | `2026-12-10T08:54:07` | OK |
-| `android` | `PASS` | `0` | junit_tests=46, junit_failures=0, tasks_ok=1 | `8d754f6` | `2026-12-10T08:55:21` | OK |
-| `dashboard` | `PASS` | `0` | passed=13, failed=0 | `8d754f6` | `2026-12-10T08:54:22` | OK |
-| `db_migrations` | `NOT RUN` | `None` | - | `8d754f6` | `2026-12-10T08:55:23` | Docker daemon not running locally |
-| `docker_analytics` | `NOT RUN` | `None` | - | `8d754f6` | `2026-12-10T08:55:23` | Docker daemon not running locally |
-| `edge_functions` | `PASS` | `0` | passed=29, failed=0 | `8d754f6` | `2026-12-10T08:54:23` | OK |
-| `golden_path` | `PASS` | `0` | stages_passed=14 | `8d754f6` | `2026-12-10T08:54:08` | OK |
-| `security_hygiene` | `PASS` | `0` | leaked_ref=0, leaked_service_role=0 | `8d754f6` | `2026-12-10T08:55:22` | OK |
+| `analytics_lint` | `PASS` | `0` | errors=0 | `8ad0b8a` | `2026-12-11T08:59:09` | OK |
+| `analytics_pytest` | `PASS` | `0` | passed=81, failed=0 | `8ad0b8a` | `2026-12-11T08:59:45` | OK |
+| `android` | `PASS` | `0` | junit_tests=46, junit_failures=0, tasks_ok=1 | `8ad0b8a` | `2026-12-11T08:58:20` | OK |
+| `dashboard` | `PASS` | `0` | passed=14, failed=0 | `8ad0b8a` | `2026-12-11T08:59:24` | OK |
+| `db_migrations` | `NOT RUN` | `None` | - | `8ad0b8a` | `2026-12-11T08:58:21` | Docker daemon not running locally |
+| `docker_analytics` | `NOT RUN` | `None` | - | `8ad0b8a` | `2026-12-11T08:58:22` | Docker daemon not running locally |
+| `edge_functions` | `PASS` | `0` | passed=29, failed=0 | `8ad0b8a` | `2026-12-11T08:51:03` | OK |
+| `golden_path` | `PASS` | `0` | stages_passed=14 | `8ad0b8a` | `2026-12-11T08:50:44` | OK |
+| `security_hygiene` | `PASS` | `0` | leaked_ref=0, leaked_service_role=0 | `8ad0b8a` | `2026-12-11T08:58:21` | OK |

@@ -1,6 +1,10 @@
 package com.netsense.rci.di
 
 import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.CreationExtras
 import com.netsense.rci.BuildConfig
 import com.netsense.rci.battery.ConsentStore
 import com.netsense.rci.battery.SharedPreferencesConsentStorage
@@ -12,6 +16,10 @@ import com.netsense.rci.settings.SettingsStore
 import com.netsense.rci.storage.AppOfflineDatabase
 import com.netsense.rci.storage.QueueManager
 import com.netsense.rci.telemetry.CollectionStateStore
+import com.netsense.rci.ui.inspector.InspectorViewModel
+import com.netsense.rci.ui.map.MapViewModel
+import com.netsense.rci.ui.monitor.MonitorViewModel
+import com.netsense.rci.ui.settings.SettingsViewModel
 import java.io.File
 import java.time.Duration
 
@@ -37,5 +45,23 @@ class AppContainer(context: Context) {
             cacheDir = File(appContext.cacheDir, "cell_summaries"),
             transport = transport,
         )
+    }
+
+    val viewModelFactory: ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+            val savedState = extras.createSavedStateHandle()
+            return when {
+                modelClass.isAssignableFrom(MonitorViewModel::class.java) ->
+                    MonitorViewModel(consentStore, collectionStateStore, savedState) as T
+                modelClass.isAssignableFrom(MapViewModel::class.java) ->
+                    MapViewModel(cellRepository, savedState) as T
+                modelClass.isAssignableFrom(SettingsViewModel::class.java) ->
+                    SettingsViewModel(settingsStore) as T
+                modelClass.isAssignableFrom(InspectorViewModel::class.java) ->
+                    InspectorViewModel(queueManager) as T
+                else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+            }
+        }
     }
 }

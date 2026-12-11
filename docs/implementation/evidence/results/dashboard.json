@@ -4,13 +4,13 @@
   "command": "npm run typecheck && npm test -- --run && npm run build",
   "exit_code": 0,
   "counts": {
-    "passed": 13,
+    "passed": 14,
     "failed": 0
   },
   "test_names": [],
-  "git_sha": "8d754f6ad58d42b786612efcecd38e0ebee3cd37",
-  "utc_time": "2026-12-10T08:54:22.016053+00:00",
+  "git_sha": "8ad0b8aaaa14a60e5b1417f34930b6894ee45e9f",
+  "utc_time": "2026-12-11T08:59:24.935412+00:00",
   "environment": "Windows 11 / Python 3.14.4",
   "reason": null,
-  "excerpt": "src/App.test.tsx (7 tests) 921ms\n   \u2713 App dashboard states > renders 30-day ConnectivityLevelsPanel and filters malformed cell-summaries 359ms\n\n Test Files  2 passed (2)\n      Tests  13 passed (13)\n   Start at  14:24:13\n   Duration  3.96s (transform 371ms, setup 0ms, collect 1.06s, tests 937ms, environment 1.54s, prepare 410ms)\n> netsense-dashboard@0.1.0 build\n> tsc -b && vite build\n\nvite v5.4.21 building for production...\ntransforming...\n\u2713 52 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                            1.01 kB \u2502 gzip:  0.48 kB\ndist/assets/index-DwKKR2to.css             4.54 kB \u2502 gzip:  1.56 kB\ndist/assets/EvidenceCopilot-SOAH1nFw.js    4.70 kB \u2502 gzip:  2.13 kB\ndist/assets/index-DoYl_MHd.js            176.58 kB \u2502 gzip: 55.57 kB\n\u2713 built in 601ms"
+  "excerpt": "form 443ms, setup 0ms, collect 1.40s, tests 509ms, environment 2.27s, prepare 696ms)\u001b[22m\n> netsense-dashboard@0.1.0 build\n> tsc -b && vite build\n\n\u001b[36mvite v5.4.21 \u001b[32mbuilding for production...\u001b[36m\u001b[39m\ntransforming...\n\u001b[32m\u2713\u001b[39m 53 modules transformed.\nrendering chunks...\ncomputing gzip size...\n\u001b[2mdist/\u001b[22m\u001b[32mindex.html                          \u001b[39m\u001b[1m\u001b[2m  1.01 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m \u2502 gzip:  0.48 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[35massets/index-DwKKR2to.css           \u001b[39m\u001b[1m\u001b[2m  4.54 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m \u2502 gzip:  1.56 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[36massets/EvidenceCopilot-B4BCAge9.js  \u001b[39m\u001b[1m\u001b[2m  4.70 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m \u2502 gzip:  2.13 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[36massets/index-Bj5TAQ_S.js            \u001b[39m\u001b[1m\u001b[2m177.43 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m \u2502 gzip: 55.85 kB\u001b[22m\n\u001b[32m\u2713 built in 928ms\u001b[39m"
 }

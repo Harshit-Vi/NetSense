@@ -64,6 +64,13 @@ def _run_cmd(
         return None, f"{type(exc).__name__}: {exc}"
 
 
+def _sanitize_text(text: str) -> str:
+    root_str = str(ROOT)
+    cleaned = text.replace(root_str, "<repo>").replace(root_str.replace("\\", "/"), "<repo>")
+    cleaned = re.sub(r"[A-Za-z]:\\\\Users\\\\[^\\\\/\s]+|[A-Za-z]:/Users/[^/\s]+|[A-Za-z]:\\Users\\[^\\\s]+", "<user-home>", cleaned)
+    return cleaned
+
+
 def _write_result(
     suite: str,
     status: str,
@@ -78,15 +85,15 @@ def _write_result(
     payload = {
         "suite": suite,
         "status": status,
-        "command": command,
+        "command": _sanitize_text(command),
         "exit_code": exit_code,
         "counts": counts or {},
         "test_names": test_names or [],
         "git_sha": _git_sha(),
         "utc_time": datetime.now(UTC).isoformat(),
         "environment": f"{platform.system()} {platform.release()} / Python {platform.python_version()}",
-        "reason": reason,
-        "excerpt": excerpt[-800:] if excerpt else "",
+        "reason": _sanitize_text(reason) if reason else None,
+        "excerpt": _sanitize_text(excerpt[-800:]) if excerpt else "",
     }
     (RESULTS_DIR / f"{suite}.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return payload
@@ -243,6 +250,8 @@ def run_android() -> dict:
 
 
 def run_db_migrations() -> dict:
+    import time
+
     docker = shutil.which("docker")
     if not docker:
         return _write_result("db_migrations", "NOT RUN", "docker + psql migrations", None, reason="docker not installed")
@@ -256,7 +265,70 @@ def run_db_migrations() -> dict:
             reason="Docker daemon not running locally",
             excerpt=out,
         )
-    return _write_result("db_migrations", "NOT RUN", "docker + psql migrations", None, reason="Use CI postgis service or local runner")
+
+    container = "netsense-pg-verify"
+    _run_cmd([docker, "rm", "-f", container])
+    supa_mount = f"{ROOT / 'supabase'}:/supabase:ro"
+    c_start, o_start = _run_cmd([
+        docker, "run", "-d", "--name", container,
+        "-e", "POSTGRES_USER=postgres",
+        "-e", "POSTGRES_PASSWORD=postgres",
+        "-e", "POSTGRES_DB=postgres",
+        "-v", supa_mount,
+        "postgis/postgis:17-3.5",
+    ])
+    if c_start != 0:
+        return _write_result("db_migrations", "FAIL", "docker run postgis/postgis:17-3.5", c_start, excerpt=o_start)
+
+    try:
+        ready = False
+        for _ in range(30):
+            rc, _ = _run_cmd([docker, "exec", container, "pg_isready", "-U", "postgres", "-d", "postgres"])
+            if rc == 0:
+                ready = True
+                break
+            time.sleep(1)
+        if not ready:
+            return _write_result("db_migrations", "FAIL", "pg_isready timeout", 1, excerpt="PostGIS did not become ready in 30s")
+
+        migrations = sorted((ROOT / "supabase" / "migrations").glob("*.sql"))
+        verify_scripts = [
+            "verify_deployment_privacy.sql",
+            "verify_privacy_behavior.sql",
+            "verify_contract_fixtures.sql",
+            "preflight_destructive_cleanup.sql",
+        ]
+        applied: list[str] = []
+        for mig in migrations:
+            rc, mout = _run_cmd([
+                docker, "exec", container, "psql", "-U", "postgres", "-d", "postgres",
+                "-v", "ON_ERROR_STOP=1", "-f", f"/supabase/migrations/{mig.name}",
+            ])
+            if rc != 0:
+                return _write_result("db_migrations", "FAIL", f"psql -f {mig.name}", rc, counts={"migrations": len(applied)}, excerpt=mout)
+            applied.append(mig.name)
+
+        verified: list[str] = []
+        for vscript in verify_scripts:
+            rc, vout = _run_cmd([
+                docker, "exec", container, "psql", "-U", "postgres", "-d", "postgres",
+                "-v", "ON_ERROR_STOP=1", "-f", f"/supabase/scripts/{vscript}",
+            ])
+            if rc != 0:
+                return _write_result("db_migrations", "FAIL", f"psql -f {vscript}", rc, counts={"migrations": len(applied), "verified": len(verified)}, excerpt=vout)
+            verified.append(vscript)
+
+        return _write_result(
+            "db_migrations",
+            "PASS",
+            "postgis/postgis:17-3.5 migrations + verify_*.sql",
+            0,
+            counts={"migrations": len(applied), "verify_scripts": len(verified)},
+            test_names=applied + verified,
+            excerpt=f"Applied {len(applied)} migrations and passed {len(verified)} verification scripts.",
+        )
+    finally:
+        _run_cmd([docker, "rm", "-f", container])
 
 
 def run_docker_analytics() -> dict:
@@ -273,7 +345,19 @@ def run_docker_analytics() -> dict:
             reason="Docker daemon not running locally",
             excerpt=out,
         )
-    return _write_result("docker_analytics", "NOT RUN", "docker build -f analytics/Dockerfile .", None, reason="Docker build skipped in local check")
+    c1, o1 = _run_cmd([docker, "build", "-f", "analytics/Dockerfile", "-t", "netsense-analytics:ci", "."])
+    if c1 != 0:
+        return _write_result("docker_analytics", "FAIL", "docker build -f analytics/Dockerfile -t netsense-analytics:ci .", c1, excerpt=o1)
+    c2, o2 = _run_cmd([docker, "run", "--rm", "netsense-analytics:ci", "--help"])
+    return _write_result(
+        "docker_analytics",
+        "PASS" if c2 == 0 else "FAIL",
+        "docker build -f analytics/Dockerfile -t netsense-analytics:ci . && docker run --rm netsense-analytics:ci --help",
+        c2,
+        counts={"image_built": 1, "help_ok": 1 if c2 == 0 else 0},
+        test_names=["docker-build", "entrypoint-help"],
+        excerpt=f"{o1[-300:]}\n{o2}",
+    )
 
 
 def run_security_hygiene() -> dict:

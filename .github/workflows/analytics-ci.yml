@@ -9,17 +9,13 @@ on:
       - 'supabase/functions/**'
       - '.github/workflows/analytics-ci.yml'
   pull_request:
-    paths:
-      - 'analytics/**'
-      - 'schemas/**'
-      - 'simulator/**'
-      - 'supabase/functions/**'
 
 permissions:
   contents: read
 
 jobs:
-  test:
+  analytics-test:
+    name: analytics-test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

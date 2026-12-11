@@ -53,6 +53,7 @@ def main() -> int:
     feature_png = EXPORT_DIR / "feature-1024x500.png"
     _write_png_rgba(icon_png, 512, 512, (7, 24, 39, 255), (22, 140, 137, 255))
     _write_png_rgba(feature_png, 1024, 500, (7, 24, 39, 255), (54, 183, 197, 255))
+    shutil.copyfile(icon_png, ROOT / "dashboard" / "public" / "icon-512.png")
 
     checksums = {
         p.name: hashlib.sha256(p.read_bytes()).hexdigest()

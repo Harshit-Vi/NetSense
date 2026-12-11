@@ -6,6 +6,7 @@ import * as cellsApi from "./api/cells";
 import * as cellSummariesApi from "./api/cellSummaries";
 import * as copilotApi from "./api/copilot";
 import * as diagApi from "./api/diagnostics";
+import { loadPrefixSnapshot, savePrefixSnapshot } from "./api/snapshotCache";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { EvidenceCopilot } from "./components/EvidenceCopilot";
 import {
@@ -233,5 +234,29 @@ describe("App dashboard states", () => {
     expect(screen.getByText("Test Fallback")).toBeTruthy();
     expect(screen.getByText("Simulated panel crash")).toBeTruthy();
     errSpy.mockRestore();
+  });
+
+  it("replaces per-prefix offline snapshot on refresh so retracted cells disappear (D4)", () => {
+    const store = new Map<string, string>();
+    const fakeStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        store.set(k, v);
+      },
+    };
+    const cellA = cellSummariesApi.DEMO_CONNECTIVITY_LEVELS[0];
+    const cellB = { ...cellA, cell_id: "tv2nz4x" };
+
+    savePrefixSnapshot("tv2n", [cellA, cellB], "2026-12-10T00:00:00Z", fakeStorage);
+    expect(loadPrefixSnapshot("tv2n", fakeStorage)?.cells.map((c) => c.cell_id)).toEqual([
+      cellA.cell_id,
+      "tv2nz4x",
+    ]);
+
+    // Subsequent live fetch retracts cellB
+    savePrefixSnapshot("tv2n", [cellA], "2026-12-10T01:00:00Z", fakeStorage);
+    const updated = loadPrefixSnapshot("tv2n", fakeStorage);
+    expect(updated?.cells.map((c) => c.cell_id)).toEqual([cellA.cell_id]);
+    expect(updated?.savedAt).toBe("2026-12-10T01:00:00Z");
   });
 });

@@ -11,19 +11,13 @@ on:
       - 'simulator/**'
       - '.github/workflows/golden-path.yml'
   pull_request:
-    paths:
-      - 'android/**'
-      - 'supabase/**'
-      - 'analytics/**'
-      - 'dashboard/**'
-      - 'schemas/**'
-      - 'simulator/**'
 
 permissions:
   contents: read
 
 jobs:
   golden-path:
+    name: golden-path
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -49,7 +43,7 @@ jobs:
           deno-version: v2.x
       - uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '22'
       - name: Apply SQL migrations and verify privacy & contract fixtures
         env:
           PGPASSWORD: postgres

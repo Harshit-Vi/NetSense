@@ -5,8 +5,8 @@
   "exit_code": null,
   "counts": {},
   "test_names": [],
-  "git_sha": "8d754f6ad58d42b786612efcecd38e0ebee3cd37",
-  "utc_time": "2026-12-10T08:55:23.943920+00:00",
+  "git_sha": "8ad0b8aaaa14a60e5b1417f34930b6894ee45e9f",
+  "utc_time": "2026-12-11T08:58:22.357263+00:00",
   "environment": "Windows 11 / Python 3.14.4",
   "reason": "Docker daemon not running locally",
   "excerpt": "failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified."

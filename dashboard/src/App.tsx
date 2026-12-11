@@ -6,6 +6,7 @@ import { PerformanceTrends } from "./analytics/PerformanceTrends";
 import { fetchPublicCellStats } from "./api/cells";
 import { fetchConnectivityCellSummaries, fetchConnectivityTrends, ConnectivityTrendPoint } from "./api/cellSummaries";
 import { fetchDiagnostics } from "./api/diagnostics";
+import { loadPrefixSnapshot, savePrefixSnapshot } from "./api/snapshotCache";
 import { CellDetailDrawer } from "./components/CellDetailDrawer";
 import { ConnectivityLevelsPanel } from "./components/ConnectivityLevelsPanel";
 import { DiagnosticPanel } from "./components/DiagnosticPanel";
@@ -68,10 +69,14 @@ export function App() {
         setConnectivityLevels(levelsSettled.value.cells);
         setLevelsDataAsOf(levelsSettled.value.dataAsOf);
         setPipelineStatus(levelsSettled.value.pipelineStatus);
+        if (!levelsSettled.value.isDemoMode) {
+          savePrefixSnapshot(prefix, levelsSettled.value.cells, levelsSettled.value.dataAsOf ?? new Date().toISOString());
+        }
       } else {
-        setConnectivityLevels([]);
-        setLevelsDataAsOf(null);
-        setPipelineStatus("unknown");
+        const cached = loadPrefixSnapshot(prefix);
+        setConnectivityLevels(cached?.cells ?? []);
+        setLevelsDataAsOf(cached?.savedAt ?? null);
+        setPipelineStatus(cached ? "stale" : "unknown");
       }
       if (trendsSettled.status === "fulfilled") {
         setConnectivityTrends(trendsSettled.value.trends);

@@ -1,14 +1,14 @@
 {
   "suite": "analytics_lint",
   "status": "PASS",
-  "command": "C:\\Users\\rishu\\GitHub\\NetSense\\.venv\\Scripts\\ruff.exe check analytics/src analytics/tests analytics/scripts simulator scripts",
+  "command": "<repo>\\.venv\\Scripts\\ruff.exe check analytics/src analytics/tests analytics/scripts simulator scripts",
   "exit_code": 0,
   "counts": {
     "errors": 0
   },
   "test_names": [],
-  "git_sha": "8d754f6ad58d42b786612efcecd38e0ebee3cd37",
-  "utc_time": "2026-12-10T08:53:50.336079+00:00",
+  "git_sha": "8ad0b8aaaa14a60e5b1417f34930b6894ee45e9f",
+  "utc_time": "2026-12-11T08:59:09.008732+00:00",
   "environment": "Windows 11 / Python 3.14.4",
   "reason": null,
   "excerpt": "All checks passed!"
