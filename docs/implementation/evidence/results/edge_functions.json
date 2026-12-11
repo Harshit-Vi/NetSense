@@ -13,9 +13,9 @@
     "cell-summaries",
     "generate-report"
   ],
-  "git_sha": "8ad0b8aaaa14a60e5b1417f34930b6894ee45e9f",
-  "utc_time": "2026-12-11T08:51:03.929662+00:00",
+  "git_sha": "b0831ffbcf193853b47206c846b62e256ce4a414",
+  "utc_time": "2026-12-11T09:11:05.807759+00:00",
   "environment": "Windows 11 / Python 3.14.4",
   "reason": null,
-  "excerpt": "-\nWP16 60-case recorded evaluation: 100% citation validity & 100% numeric grounding ... ok (19ms)\n\nok | 16 passed | 0 failed (196ms)\n[cell-summaries]\nrunning 4 tests from ./cell_summaries_test.ts\nrejects invalid prefix and returns valid prefix envelope without sub-evidence rows ... ok (14ms)\nsupports regions mode and enforces hard row cap ... ok (1ms)\nenforces rate limiting with 429 and Retry-After ... ok (1ms)\ntest_trend_mode_contract validates params and filters sub-evidence history ... ok (777\u00b5s)\n\nok | 4 passed | 0 failed (26ms)\n[generate-report]\nrunning 2 tests from ./report_test.ts\ngenerate-report returns deterministic report with caveats and no raw identifiers ... ok (31ms)\ngenerate-report rejects invalid prefix and period_days with 400 ... ok (814\u00b5s)\n\nok | 2 passed | 0 failed (38ms)"
+  "excerpt": "WP16 60-case recorded evaluation: 100% citation validity & 100% numeric grounding ... ok (16ms)\n\nok | 16 passed | 0 failed (166ms)\n[cell-summaries]\nrunning 4 tests from ./cell_summaries_test.ts\nrejects invalid prefix and returns valid prefix envelope without sub-evidence rows ... ok (14ms)\nsupports regions mode and enforces hard row cap ... ok (2ms)\nenforces rate limiting with 429 and Retry-After ... ok (865\u00b5s)\ntest_trend_mode_contract validates params and filters sub-evidence history ... ok (692\u00b5s)\n\nok | 4 passed | 0 failed (26ms)\n[generate-report]\nrunning 2 tests from ./report_test.ts\ngenerate-report returns deterministic report with caveats and no raw identifiers ... ok (32ms)\ngenerate-report rejects invalid prefix and period_days with 400 ... ok (854\u00b5s)\n\nok | 2 passed | 0 failed (41ms)"
 }

@@ -1,13 +1,32 @@
 {
   "suite": "db_migrations",
-  "status": "NOT RUN",
-  "command": "docker + psql migrations",
-  "exit_code": null,
-  "counts": {},
-  "test_names": [],
-  "git_sha": "8ad0b8aaaa14a60e5b1417f34930b6894ee45e9f",
-  "utc_time": "2026-12-11T08:58:21.975336+00:00",
+  "status": "PASS",
+  "command": "postgis/postgis:17-3.5 migrations + verify_*.sql",
+  "exit_code": 0,
+  "counts": {
+    "migrations": 11,
+    "verify_scripts": 4
+  },
+  "test_names": [
+    "20261001000000_telemetry_events_and_public_cell_stats.sql",
+    "20261101000000_cell_diagnostics_and_ml_outputs.sql",
+    "20261115000000_telemetry_retention_purge.sql",
+    "20261204000000_wp1_privacy_constraints.sql",
+    "20261204010000_wp2_aggregate_retention.sql",
+    "20261204020000_wp12_destructive_privacy_cleanup.sql",
+    "20261204030000_wp12_analytics_runs_and_atomic_publish.sql",
+    "20261204040000_wp14_copilot_views.sql",
+    "20261205000000_p3_connectivity_cell_levels.sql",
+    "20261206000000_wp60_atomic_levels_and_regions.sql",
+    "20261207000000_f1_level_lifecycle_and_trends.sql",
+    "verify_deployment_privacy.sql",
+    "verify_privacy_behavior.sql",
+    "verify_contract_fixtures.sql",
+    "preflight_destructive_cleanup.sql"
+  ],
+  "git_sha": "b0831ffbcf193853b47206c846b62e256ce4a414",
+  "utc_time": "2026-12-11T09:11:40.544404+00:00",
   "environment": "Windows 11 / Python 3.14.4",
-  "reason": "Docker daemon not running locally",
-  "excerpt": "failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; check if the path is correct and if the daemon is running: open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified."
+  "reason": null,
+  "excerpt": "Applied 11 migrations and passed 4 verification scripts."
 }

@@ -22,8 +22,8 @@
     "S13-REPORT-CONTRACT",
     "S14-LEVEL-LIFECYCLE"
   ],
-  "git_sha": "8ad0b8aaaa14a60e5b1417f34930b6894ee45e9f",
-  "utc_time": "2026-12-11T08:50:44.218046+00:00",
+  "git_sha": "b0831ffbcf193853b47206c846b62e256ce4a414",
+  "utc_time": "2026-12-11T09:10:47.043788+00:00",
   "environment": "Windows 11 / Python 3.14.4",
   "reason": null,
   "excerpt": "hed\": 9\n    },\n    {\n      \"stage\": \"S7-RETRIEVAL\",\n      \"status\": \"pass\",\n      \"mode\": \"double-backed\"\n    },\n    {\n      \"stage\": \"S8-ANSWER\",\n      \"status\": \"pass\",\n      \"mode\": \"double-backed\"\n    },\n    {\n      \"stage\": \"S9-DASHBOARD\",\n      \"status\": \"pass\",\n      \"mode\": \"real\"\n    },\n    {\n      \"stage\": \"S10-FAILURE\",\n      \"status\": \"pass\",\n      \"mode\": \"real\"\n    },\n    {\n      \"stage\": \"S11-CONNECTIVITY-LEVELS\",\n      \"status\": \"pass\",\n      \"mode\": \"real\",\n      \"count\": 5\n    },\n    {\n      \"stage\": \"S12-HISTORY-MERGE-SAFETY\",\n      \"status\": \"pass\",\n      \"mode\": \"real\"\n    },\n    {\n      \"stage\": \"S13-REPORT-CONTRACT\",\n      \"status\": \"pass\",\n      \"mode\": \"real\"\n    },\n    {\n      \"stage\": \"S14-LEVEL-LIFECYCLE\",\n      \"status\": \"pass\",\n      \"mode\": \"real\"\n    }\n  ]\n}"

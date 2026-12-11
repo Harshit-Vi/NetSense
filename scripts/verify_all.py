@@ -282,8 +282,8 @@ def run_db_migrations() -> dict:
 
     try:
         ready = False
-        for _ in range(30):
-            rc, _ = _run_cmd([docker, "exec", container, "pg_isready", "-U", "postgres", "-d", "postgres"])
+        for _ in range(45):
+            rc, _ = _run_cmd([docker, "exec", container, "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"])
             if rc == 0:
                 ready = True
                 break
@@ -347,6 +347,15 @@ def run_docker_analytics() -> dict:
         )
     c1, o1 = _run_cmd([docker, "build", "-f", "analytics/Dockerfile", "-t", "netsense-analytics:ci", "."])
     if c1 != 0:
+        if "x509: certificate signed by unknown authority" in o1:
+            return _write_result(
+                "docker_analytics",
+                "NOT RUN",
+                "docker build -f analytics/Dockerfile -t netsense-analytics:ci .",
+                None,
+                reason="Local proxy TLS CA blocks auth.docker.io for python:3.11.11-slim",
+                excerpt=o1,
+            )
         return _write_result("docker_analytics", "FAIL", "docker build -f analytics/Dockerfile -t netsense-analytics:ci .", c1, excerpt=o1)
     c2, o2 = _run_cmd([docker, "run", "--rm", "netsense-analytics:ci", "--help"])
     return _write_result(

@@ -14,9 +14,9 @@
     "testDemoDebugUnitTest",
     "assembleProdRelease"
   ],
-  "git_sha": "8ad0b8aaaa14a60e5b1417f34930b6894ee45e9f",
-  "utc_time": "2026-12-11T08:58:20.513515+00:00",
+  "git_sha": "b0831ffbcf193853b47206c846b62e256ce4a414",
+  "utc_time": "2026-12-11T09:11:29.815655+00:00",
   "environment": "Windows 11 / Python 3.14.4",
   "reason": null,
-  "excerpt": "eateProdDebugApkListingFileRedirect UP-TO-DATE\n> Task :app:assembleProdDebug\n> Task :app:expandProdReleaseArtProfileWildcards\n> Task :app:lintAnalyzeProdDebugAndroidTest\n> Task :app:lintAnalyzeProdDebug\n> Task :app:lintAnalyzeProdDebugUnitTest\n> Task :app:minifyProdReleaseWithR8\n> Task :app:lintVitalAnalyzeProdRelease\n> Task :app:lintVitalReportProdRelease UP-TO-DATE\n> Task :app:lintVitalProdRelease\n> Task :app:lintReportProdDebug UP-TO-DATE\n> Task :app:lintProdDebug\n> Task :app:compileProdReleaseArtProfile\n> Task :app:shrinkProdReleaseRes\n> Task :app:optimizeProdReleaseResources UP-TO-DATE\n> Task :app:packageProdRelease\n> Task :app:createProdReleaseApkListingFileRedirect UP-TO-DATE\n> Task :app:assembleProdRelease\n\nBUILD SUCCESSFUL in 7m 15s\n133 actionable tasks: 35 executed, 98 up-to-date"
+  "excerpt": "\n> Task :app:mergeProdReleaseAssets UP-TO-DATE\n> Task :app:compressProdReleaseAssets UP-TO-DATE\n> Task :app:extractProdReleaseVersionControlInfo UP-TO-DATE\n> Task :app:processApplicationManifestProdReleaseForBundle UP-TO-DATE\n> Task :app:bundleProdReleaseResources UP-TO-DATE\n> Task :app:shrinkProdReleaseRes UP-TO-DATE\n> Task :app:optimizeProdReleaseResources UP-TO-DATE\n> Task :app:collectProdReleaseDependencies UP-TO-DATE\n> Task :app:sdkProdReleaseDependencyData UP-TO-DATE\n> Task :app:writeProdReleaseAppMetadata UP-TO-DATE\n> Task :app:writeProdReleaseSigningConfigVersions UP-TO-DATE\n> Task :app:packageProdRelease UP-TO-DATE\n> Task :app:createProdReleaseApkListingFileRedirect UP-TO-DATE\n> Task :app:assembleProdRelease\n\nBUILD SUCCESSFUL in 22s\n133 actionable tasks: 3 executed, 130 up-to-date"
 }

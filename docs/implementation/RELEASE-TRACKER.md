@@ -33,7 +33,7 @@
 
 ### B — Backend, analytics and ops (weight 12)
 - [x] B1 | evidence: docs/implementation/evidence/results/edge_functions.json
-- [x] B2 | evidence: docs/implementation/evidence/results/golden_path.json
+- [x] B2 | evidence: docs/implementation/evidence/results/db_migrations.json
 - [x] B3 | evidence: docs/implementation/evidence/results/analytics_pytest.json
 - [x] B4 | evidence: docs/implementation/evidence/results/edge_functions.json
 - [ ] B5 | evidence: docs/implementation/evidence/results/docker_analytics.json

@@ -4,12 +4,12 @@
 
 | Suite | Status | Exit | Counts | Git SHA | UTC Time | Notes |
 | :--- | :--- | ---: | :--- | :--- | :--- | :--- |
-| `analytics_lint` | `PASS` | `0` | errors=0 | `8ad0b8a` | `2026-12-11T08:59:09` | OK |
-| `analytics_pytest` | `PASS` | `0` | passed=81, failed=0 | `8ad0b8a` | `2026-12-11T08:59:45` | OK |
-| `android` | `PASS` | `0` | junit_tests=46, junit_failures=0, tasks_ok=1 | `8ad0b8a` | `2026-12-11T08:58:20` | OK |
-| `dashboard` | `PASS` | `0` | passed=14, failed=0 | `8ad0b8a` | `2026-12-11T08:59:24` | OK |
-| `db_migrations` | `NOT RUN` | `None` | - | `8ad0b8a` | `2026-12-11T08:58:21` | Docker daemon not running locally |
-| `docker_analytics` | `NOT RUN` | `None` | - | `8ad0b8a` | `2026-12-11T08:58:22` | Docker daemon not running locally |
-| `edge_functions` | `PASS` | `0` | passed=29, failed=0 | `8ad0b8a` | `2026-12-11T08:51:03` | OK |
-| `golden_path` | `PASS` | `0` | stages_passed=14 | `8ad0b8a` | `2026-12-11T08:50:44` | OK |
-| `security_hygiene` | `PASS` | `0` | leaked_ref=0, leaked_service_role=0 | `8ad0b8a` | `2026-12-11T08:58:21` | OK |
+| `analytics_lint` | `PASS` | `0` | errors=0 | `b0831ff` | `2026-12-11T09:10:26` | OK |
+| `analytics_pytest` | `PASS` | `0` | passed=81, failed=0 | `b0831ff` | `2026-12-11T09:10:45` | OK |
+| `android` | `PASS` | `0` | junit_tests=46, junit_failures=0, tasks_ok=1 | `b0831ff` | `2026-12-11T09:11:29` | OK |
+| `dashboard` | `PASS` | `0` | passed=14, failed=0 | `b0831ff` | `2026-12-11T09:11:01` | OK |
+| `db_migrations` | `PASS` | `0` | migrations=11, verify_scripts=4 | `b0831ff` | `2026-12-11T09:11:40` | OK |
+| `docker_analytics` | `NOT RUN` | `None` | - | `b0831ff` | `2026-12-11T09:11:42` | Local proxy TLS CA blocks auth.docker.io for python:3.11.11-slim |
+| `edge_functions` | `PASS` | `0` | passed=29, failed=0 | `b0831ff` | `2026-12-11T09:11:05` | OK |
+| `golden_path` | `PASS` | `0` | stages_passed=14 | `b0831ff` | `2026-12-11T09:10:47` | OK |
+| `security_hygiene` | `PASS` | `0` | leaked_ref=0, leaked_service_role=0 | `b0831ff` | `2026-12-11T09:11:30` | OK |
