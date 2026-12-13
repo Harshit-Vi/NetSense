@@ -2,7 +2,7 @@
   "lint": {
     "rules": {
       "tags": ["recommended"],
-      "exclude": ["no-import-prefix", "require-await"]
+      "exclude": ["no-import-prefix"]
     }
   },
   "fmt": {

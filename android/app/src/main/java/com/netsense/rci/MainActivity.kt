@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -26,6 +27,7 @@ import com.netsense.rci.map.ConnectivityMapScreen
 import com.netsense.rci.privacy.SessionRotator
 import com.netsense.rci.ui.InsightsScreen
 import com.netsense.rci.ui.MoreToolsScreen
+import com.netsense.rci.ui.insights.InsightsViewModel
 import com.netsense.rci.ui.inspector.InspectorViewModel
 import com.netsense.rci.ui.map.MapViewModel
 import com.netsense.rci.ui.monitor.MainActivityController
@@ -42,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var controller: MainActivityController
     private lateinit var monitorVm: MonitorViewModel
     private lateinit var mapVm: MapViewModel
+    private lateinit var insightsVm: InsightsViewModel
     private lateinit var settingsVm: SettingsViewModel
     private lateinit var inspectorVm: InspectorViewModel
 
@@ -55,16 +58,15 @@ class MainActivity : ComponentActivity() {
         val vmProvider = ViewModelProvider(this, container.viewModelFactory)
         monitorVm = vmProvider[MonitorViewModel::class.java]
         mapVm = vmProvider[MapViewModel::class.java]
+        insightsVm = vmProvider[InsightsViewModel::class.java]
         settingsVm = vmProvider[SettingsViewModel::class.java]
         inspectorVm = vmProvider[InspectorViewModel::class.java]
         controller = MainActivityController(this, container, monitorVm) { perms -> permissionLauncher.launch(perms) }
-
         if (!container.consentStore.load().monitoringConsented) {
-            CoroutineScope(Dispatchers.IO).launch { container.queueManager.clearAllUserRequested() }
+            CoroutineScope(Dispatchers.IO).launch { inspectorVm.deleteAllQueued() }
         }
         controller.refreshPermissionAndStates()
         controller.observeUploadWork()
-
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -72,27 +74,29 @@ class MainActivity : ComponentActivity() {
                     val userSettings by settingsVm.settings.collectAsState()
                     val collectionState by container.collectionStateStore.state.collectAsState()
                     val navController = rememberNavController()
-                    val navBackStackEntry by navController.currentBackStackEntryAsState()
-                    val currentRoute = navBackStackEntry?.destination?.route ?: "monitor"
-
+                    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route ?: "monitor"
                     Scaffold(
                         bottomBar = {
                             NavigationBar {
-                                listOf("monitor" to "Monitor", "map" to "Map", "insights" to "Insights", "more" to "More")
-                                    .forEach { (route, label) ->
-                                        NavigationBarItem(
-                                            selected = currentRoute == route,
-                                            onClick = {
-                                                navController.navigate(route) {
-                                                    popUpTo("monitor") { saveState = true }
-                                                    launchSingleTop = true
-                                                    restoreState = true
-                                                }
-                                            },
-                                            icon = { Text(label.take(1)) },
-                                            label = { Text(label) },
-                                        )
-                                    }
+                                listOf(
+                                    "monitor" to stringResource(R.string.nav_monitor),
+                                    "map" to stringResource(R.string.nav_map),
+                                    "insights" to stringResource(R.string.nav_insights),
+                                    "more" to stringResource(R.string.nav_more),
+                                ).forEach { (route, label) ->
+                                    NavigationBarItem(
+                                        selected = currentRoute == route,
+                                        onClick = {
+                                            navController.navigate(route) {
+                                                popUpTo("monitor") { saveState = true }
+                                                launchSingleTop = true
+                                                restoreState = true
+                                            }
+                                        },
+                                        icon = { Text(label.take(1)) },
+                                        label = { Text(label) },
+                                    )
+                                }
                             }
                         },
                     ) { innerPadding ->
@@ -106,23 +110,19 @@ class MainActivity : ComponentActivity() {
                                     if (BuildConfig.DEBUG) controller::enqueueDebugTestEvent else null,
                                 )
                             }
-                            composable("map") {
-                                val _mapState by mapVm.uiState.collectAsState()
-                                ConnectivityMapScreen(repository = container.cellRepository)
-                            }
-                            composable("insights") { InsightsScreen(repository = container.cellRepository) }
+                            composable("map") { ConnectivityMapScreen(repository = container.cellRepository, mapViewModel = mapVm) }
+                            composable("insights") { InsightsScreen(repository = container.cellRepository, insightsViewModel = insightsVm) }
                             composable("more") {
-                                val _queued by inspectorVm.queued.collectAsState()
                                 MoreToolsScreen(
                                     settings = userSettings, collectionState = collectionState, uploadState = ui.uploadState,
-                                    queuedEntitiesProvider = { container.queueManager.dequeueBatch(100) },
-                                    onDeleteAllQueued = { container.queueManager.clearAllUserRequested(); controller.refreshUploadState() },
+                                    queuedEntitiesProvider = { inspectorVm.refresh(); inspectorVm.queued.value },
+                                    onDeleteAllQueued = { inspectorVm.deleteAllQueued(); controller.refreshUploadState() },
                                     onUpdateWifiOnly = { enabled -> settingsVm.setWifiOnly(enabled); controller.rescheduleUploadsIfConsented() },
                                     onUpdateChargingOnly = { enabled -> settingsVm.setChargingOnly(enabled); controller.rescheduleUploadsIfConsented() },
                                     onUpdateLowData = { enabled -> settingsVm.setLowDataMode(enabled) },
                                     onTriggerManualSync = {
-                                        if (SamplingScheduler.triggerImmediateSync(this@MainActivity, container.settingsStore)) "Manual sync queued."
-                                        else "Please wait ${container.settingsStore.remainingCooldownSeconds()}s before syncing again."
+                                        if (SamplingScheduler.triggerImmediateSync(this@MainActivity, container.settingsStore)) getString(R.string.settings_manual_sync_queued)
+                                        else getString(R.string.settings_manual_sync_cooldown, container.settingsStore.remainingCooldownSeconds())
                                     },
                                     sessionWindowMinutes = SessionRotator.DEFAULT_WINDOW_MINUTES,
                                 )

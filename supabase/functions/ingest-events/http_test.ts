@@ -12,7 +12,7 @@ async function loadFixture(filename: string): Promise<Record<string, unknown>> {
 
 Deno.test("HTTP ingest-events handler integration checks", async () => {
   const seenEventIds = new Set<string>();
-  const mockPersist = async (events: Record<string, unknown>[]) => {
+  const mockPersist = (events: Record<string, unknown>[]) => {
     let inserted = 0;
     for (const e of events) {
       const id = e.event_id as string;
@@ -21,7 +21,7 @@ Deno.test("HTTP ingest-events handler integration checks", async () => {
         inserted += 1;
       }
     }
-    return { insertedCount: inserted };
+    return Promise.resolve({ insertedCount: inserted });
   };
 
   const call = (init: RequestInit, persist = mockPersist) =>
@@ -73,7 +73,7 @@ Deno.test("HTTP ingest-events handler integration checks", async () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ events: [valid] }),
     },
-    async () => ({ insertedCount: 0, error: "db_transient_error" }),
+    () => Promise.resolve({ insertedCount: 0, error: "db_transient_error" }),
   );
   assertEquals(dbFailResp.status, 503);
   assertEquals(dbFailResp.headers.get("Retry-After"), "30");

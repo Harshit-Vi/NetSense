@@ -76,7 +76,16 @@ def test_android_viewmodels_instantiated_and_main_activity_concise() -> None:
     main_act = (src_root / "MainActivity.kt").read_text(encoding="utf-8")
     assert len(main_act.splitlines()) <= 150, "MainActivity.kt must be <= 150 lines"
     all_kt = "\n".join(p.read_text(encoding="utf-8") for p in src_root.rglob("*.kt"))
-    for vm in ("MonitorViewModel", "MapViewModel", "SettingsViewModel", "InspectorViewModel"):
+    for vm in (
+        "MonitorViewModel",
+        "MapViewModel",
+        "InsightsViewModel",
+        "SettingsViewModel",
+        "InspectorViewModel",
+    ):
         assert f"vmProvider[{vm}::class.java]" in main_act or f"{vm}::class.java" in all_kt, (
             f"{vm} must be instantiated via ViewModelProvider"
         )
+    assert "val _mapState" not in main_act and "val _queued" not in main_act, (
+        "MainActivity must not observe ViewModel state into unused variables"
+    )

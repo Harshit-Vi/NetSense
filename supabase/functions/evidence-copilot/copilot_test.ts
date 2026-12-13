@@ -85,7 +85,7 @@ const SAMPLE_RECORDS: DiagnosticSummaryRecord[] = [
   },
 ];
 
-async function postQuestion(
+function postQuestion(
   question: string,
   records = SAMPLE_RECORDS,
   origin = "https://app.netsense.local",
@@ -95,7 +95,7 @@ async function postQuestion(
     headers: { "content-type": "application/json", origin },
     body: JSON.stringify({ question }),
   });
-  return handleCopilotRequest(req, async () => records, {
+  return handleCopilotRequest(req, () => Promise.resolve(records), {
     allowedOrigins: ["https://app.netsense.local"],
     nowIso: "2026-10-03T20:00:00Z",
   });
@@ -106,7 +106,7 @@ Deno.test("handles OPTIONS preflight with allowlisted CORS headers", async () =>
     method: "OPTIONS",
     headers: { origin: "https://app.netsense.local" },
   });
-  const resp = await handleCopilotRequest(req, async () => [], {
+  const resp = await handleCopilotRequest(req, () => Promise.resolve([]), {
     allowedOrigins: ["https://app.netsense.local"],
   });
   assertEquals(resp.status, 204);
@@ -225,7 +225,7 @@ Deno.test("enforces per-origin rate limit and Cache-Control no-store", async () 
     headers: { "content-type": "application/json", origin },
     body: JSON.stringify({ question: "Which cells show dead zone coverage?" }),
   });
-  const resp = await handleCopilotRequest(req, async () => SAMPLE_RECORDS, {
+  const resp = await handleCopilotRequest(req, () => Promise.resolve(SAMPLE_RECORDS), {
     allowedOrigins: [origin],
     nowIso: "2026-10-03T20:00:00Z",
   });

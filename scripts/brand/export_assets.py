@@ -50,10 +50,16 @@ def main() -> int:
         exported.append(dst.name)
 
     icon_png = EXPORT_DIR / "icon-512.png"
+    icon_192 = EXPORT_DIR / "icon-192.png"
+    icon_maskable = EXPORT_DIR / "icon-512-maskable.png"
     feature_png = EXPORT_DIR / "feature-1024x500.png"
     _write_png_rgba(icon_png, 512, 512, (7, 24, 39, 255), (22, 140, 137, 255))
+    _write_png_rgba(icon_192, 192, 192, (7, 24, 39, 255), (22, 140, 137, 255))
+    _write_png_rgba(icon_maskable, 512, 512, (22, 140, 137, 255), (232, 240, 242, 255))
     _write_png_rgba(feature_png, 1024, 500, (7, 24, 39, 255), (54, 183, 197, 255))
+    shutil.copyfile(icon_192, ROOT / "dashboard" / "public" / "icon-192.png")
     shutil.copyfile(icon_png, ROOT / "dashboard" / "public" / "icon-512.png")
+    shutil.copyfile(icon_maskable, ROOT / "dashboard" / "public" / "icon-512-maskable.png")
 
     checksums = {
         p.name: hashlib.sha256(p.read_bytes()).hexdigest()

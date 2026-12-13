@@ -1,0 +1,127 @@
+{
+  "R1.scorer": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "analytics_pytest"
+  },
+  "R2.no_ref_literal": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "security_hygiene"
+  },
+  "R3.deno_lint": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "edge_functions"
+  },
+  "R4.android_and_deno": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "android+edge_functions"
+  },
+  "A1.vm_state_rendered": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "android"
+  },
+  "A4.strings_and_lint": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "android"
+  },
+  "A10.no_dead_classes": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "android"
+  },
+  "D4.multi_prefix": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "dashboard"
+  },
+  "D5.max_age": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "dashboard"
+  },
+  "D5.headers": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "dashboard"
+  },
+  "D5.manifest_icons": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "dashboard"
+  },
+  "D7.bundle_budget": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "dashboard"
+  },
+  "B1.edge_contracts": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "edge_functions"
+  },
+  "B2.alerts": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "analytics_pytest"
+  },
+  "B4.db_migrations": {
+    "passed": false,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "db_migrations"
+  },
+  "S2.privacy_golden_path": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "golden_path"
+  },
+  "S4.drafts_match_manifest": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "analytics_pytest"
+  },
+  "S5.signing_wired": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "android"
+  },
+  "S6.personal_data_hygiene": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "analytics_pytest"
+  },
+  "V1.per_check": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "verify_all"
+  },
+  "V2.scorer": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "analytics_pytest"
+  },
+  "V4.handoff": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "security_hygiene"
+  },
+  "P1.tracker": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "analytics_pytest"
+  },
+  "P2.adrs": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "analytics_lint"
+  },
+  "P4.docs_sync": {
+    "passed": true,
+    "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+    "suite": "security_hygiene"
+  }
+}

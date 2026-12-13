@@ -77,3 +77,35 @@ def test_plain_readme_file_as_evidence_scores_zero(tmp_path: Path) -> None:
     assert scores["work_packages"]["G0"]["unverified_reasons"]["G0.1"] == (
         "plain_file_not_accepted_as_evidence"
     )
+
+
+def test_r1_criterion_specific_checks_gate_and_reject_generic_suite_file(tmp_path: Path) -> None:
+    tracker = (
+        "### R\n- [x] R1 | checks: R1.scorer\n"
+        "### D\n"
+        "- [x] D1 | evidence: docs/implementation/evidence/results/dashboard.json\n"
+        "- [x] D2 | checks: D2.keyboard, D2.axe\n"
+        "- [x] D3 | checks: D3.no_literals\n"
+    )
+    repo = _setup_repo(tmp_path, tracker)
+    res_dir = repo / "docs" / "implementation" / "evidence" / "results"
+    (res_dir / "dashboard.json").write_text(
+        json.dumps({"status": "PASS", "exit_code": 0, "git_sha": "cur_sha"}), encoding="utf-8"
+    )
+    (res_dir / "checks.json").write_text(
+        json.dumps(
+            {
+                "R1.scorer": {"passed": True, "git_sha": "cur_sha"},
+                "D2.keyboard": {"passed": True, "git_sha": "cur_sha"},
+                # D2.axe omitted -> D2 must fail
+                "D3.no_literals": {"passed": True, "git_sha": "old_sha"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    scores = compute_scores(repo_root=repo, head_sha="cur_sha")
+    assert scores["work_packages"]["R"]["verified"] == 1
+    assert scores["work_packages"]["D"]["verified"] == 0
+    assert scores["work_packages"]["D"]["unverified_reasons"]["D1"] == "missing_named_checks"
+    assert scores["work_packages"]["D"]["unverified_reasons"]["D2"] == "missing_check:D2.axe"
+    assert scores["work_packages"]["D"]["unverified_reasons"]["D3"] == "stale_sha:D3.no_literals"

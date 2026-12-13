@@ -61,7 +61,7 @@ Deno.test("rejects invalid prefix and returns valid prefix envelope without sub-
   const okReq = new Request("https://netsense.local/functions/v1/cell-summaries?prefix=tv2nz");
   const okResp = await handleCellSummariesRequest(
     okReq,
-    async () => ({
+    () => Promise.resolve({
       cells: SAMPLE_CELLS,
       snapshotGeneratedAt: "2026-10-05T12:00:00Z",
       pipelineStatus: "healthy",
@@ -79,8 +79,8 @@ Deno.test("supports regions mode and enforces hard row cap", async () => {
   const regReq = new Request("https://netsense.local/functions/v1/cell-summaries?mode=regions");
   const regResp = await handleCellSummariesRequest(
     regReq,
-    async () => ({ cells: [], snapshotGeneratedAt: null, pipelineStatus: "unknown" }),
-    async () => ({
+    () => Promise.resolve({ cells: [], snapshotGeneratedAt: null, pipelineStatus: "unknown" }),
+    () => Promise.resolve({
       regions: [{ prefix: "tv2n", cell_count: 1250, last_window_end: "2026-10-05T12:00:00Z" }],
       snapshotGeneratedAt: "2026-10-05T12:00:00Z",
     }),
@@ -96,7 +96,7 @@ Deno.test("supports regions mode and enforces hard row cap", async () => {
     cell_id: `tv2n${String(i).padStart(3, "0").replace(/[ailo]/g, "b")}`.slice(0, 7),
   }));
   const capReq = new Request("https://netsense.local/functions/v1/cell-summaries?prefix=tv2n&limit=999");
-  const capResp = await handleCellSummariesRequest(capReq, async ({ limit }) => ({
+  const capResp = await handleCellSummariesRequest(capReq, ({ limit }) => Promise.resolve({
     cells: many.slice(0, limit),
     snapshotGeneratedAt: "2026-10-05T12:00:00Z",
     pipelineStatus: "healthy",
@@ -114,8 +114,8 @@ Deno.test("enforces rate limiting with 429 and Retry-After", async () => {
   });
   const okResp = await handleCellSummariesRequest(
     req,
-    async () => ({ cells: [], snapshotGeneratedAt: null, pipelineStatus: "unknown" }),
-    async () => ({ regions: [], snapshotGeneratedAt: null }),
+    () => Promise.resolve({ cells: [], snapshotGeneratedAt: null, pipelineStatus: "unknown" }),
+    () => Promise.resolve({ regions: [], snapshotGeneratedAt: null }),
     [],
     1,
   );
@@ -123,8 +123,8 @@ Deno.test("enforces rate limiting with 429 and Retry-After", async () => {
 
   const limitedResp = await handleCellSummariesRequest(
     req,
-    async () => ({ cells: [], snapshotGeneratedAt: null, pipelineStatus: "unknown" }),
-    async () => ({ regions: [], snapshotGeneratedAt: null }),
+    () => Promise.resolve({ cells: [], snapshotGeneratedAt: null, pipelineStatus: "unknown" }),
+    () => Promise.resolve({ regions: [], snapshotGeneratedAt: null }),
     [],
     1,
   );
@@ -142,11 +142,11 @@ Deno.test("test_trend_mode_contract validates params and filters sub-evidence hi
 
   const okResp = await handleCellSummariesRequest(
     new Request("https://netsense.local/functions/v1/cell-summaries?mode=trend&prefix=tv2n&days=30"),
-    async () => ({ cells: [], snapshotGeneratedAt: null, pipelineStatus: "unknown" }),
-    async () => ({ regions: [], snapshotGeneratedAt: null }),
+    () => Promise.resolve({ cells: [], snapshotGeneratedAt: null, pipelineStatus: "unknown" }),
+    () => Promise.resolve({ regions: [], snapshotGeneratedAt: null }),
     [],
     120,
-    async () => ({
+    () => Promise.resolve({
       snapshotGeneratedAt: "2026-12-07T00:00:00Z",
       trends: [
         {

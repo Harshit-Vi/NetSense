@@ -92,6 +92,8 @@
     <string name="settings_charging_only">Upload only while charging</string>
     <string name="settings_low_data">Low-data mode (cache-first map)</string>
     <string name="settings_sync_now">Sync Now</string>
+    <string name="settings_manual_sync_queued">Manual sync queued.</string>
+    <string name="settings_manual_sync_cooldown">Please wait %1$ds before syncing again.</string>
     <string name="settings_guidance_title">Language &amp; Battery Guidance</string>
     <string name="settings_guidance_language">App language uses English by default until additional translations are reviewed.</string>
     <string name="settings_guidance_battery">If background monitoring stops on aggressive OEM battery savers, allow unrestricted background activity for NetSense in Android App Info.</string>

@@ -12,6 +12,16 @@ TRACKER = ROOT / "docs" / "implementation" / "RELEASE-TRACKER.md"
 RESULTS_DIR = ROOT / "docs" / "implementation" / "evidence" / "results"
 OWNER_DIR = ROOT / "docs" / "implementation" / "evidence" / "owner"
 
+R_WEIGHTS: dict[str, int] = {
+    "R": 10,
+    "A": 26,
+    "D": 20,
+    "B": 10,
+    "S": 8,
+    "V": 14,
+    "P": 12,
+}
+
 H_WEIGHTS: dict[str, int] = {
     "H": 10,
     "H0": 8,
@@ -127,16 +137,49 @@ def validate_owner_evidence(path: Path) -> tuple[bool, str | None]:
     return True, oa_id
 
 
+def _checks_valid(
+    checks_csv: str, checks_index: dict, head_sha: str
+) -> tuple[bool, str]:
+    names = [c.strip() for c in checks_csv.split(",") if c.strip()]
+    if not names:
+        return False, "empty_checks_list"
+    for name in names:
+        entry = checks_index.get(name)
+        if not isinstance(entry, dict):
+            return False, f"missing_check:{name}"
+        if entry.get("passed") is not True:
+            return False, f"failed_check:{name}"
+        if head_sha and entry.get("git_sha") != head_sha:
+            return False, f"stale_sha:{name}"
+    return True, "ok"
+
+
 def compute_scores(repo_root: Path = ROOT, head_sha: str | None = None) -> dict:
     tracker_path = repo_root / "docs" / "implementation" / "RELEASE-TRACKER.md"
     owner_dir = repo_root / "docs" / "implementation" / "evidence" / "owner"
+    checks_path = repo_root / "docs" / "implementation" / "evidence" / "results" / "checks.json"
     sha = head_sha if head_sha is not None else current_git_sha(repo_root)
+
+    checks_index: dict = {}
+    if checks_path.exists():
+        try:
+            checks_index = json.loads(checks_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            checks_index = {}
 
     text = tracker_path.read_text(encoding="utf-8")
     section_re = re.compile(r"^###\s+([A-Z]\d*)\b.*$", re.MULTILINE)
     matches = list(section_re.finditer(text))
     found_keys = {m.group(1) for m in matches}
-    active_weights = H_WEIGHTS if (found_keys & set(H_WEIGHTS)) else G_WEIGHTS
+    if "R" in found_keys:
+        active_weights = R_WEIGHTS
+        require_checks = True
+    elif found_keys & set(H_WEIGHTS):
+        active_weights = H_WEIGHTS
+        require_checks = False
+    else:
+        active_weights = G_WEIGHTS
+        require_checks = False
 
     wp_breakdown: dict[str, dict] = {}
     internal_pts = 0.0
@@ -150,18 +193,23 @@ def compute_scores(repo_root: Path = ROOT, head_sha: str | None = None) -> dict:
         block = text[start:end]
 
         criteria = re.findall(
-            r"^\s*-\s*\[([ xX])\]\s*([A-Za-z0-9._-]+)\s*\|\s*evidence:\s*(.+?)\s*$",
+            r"^\s*-\s*\[([ xX])\]\s*([A-Za-z0-9._-]+)\s*\|\s*(checks|evidence):\s*(.+?)\s*$",
             block,
             re.MULTILINE,
         )
         total = len(criteria)
         verified = 0
         reasons: dict[str, str] = {}
-        for checked, cid, ev_rel in criteria:
+        for checked, cid, kind, spec in criteria:
             if checked.lower() != "x":
                 reasons[cid] = "unchecked"
                 continue
-            ok, reason = _evidence_valid(ev_rel, repo_root, sha)
+            if kind == "checks":
+                ok, reason = _checks_valid(spec, checks_index, sha)
+            elif require_checks:
+                ok, reason = False, "missing_named_checks"
+            else:
+                ok, reason = _evidence_valid(spec, repo_root, sha)
             if ok:
                 verified += 1
             else:

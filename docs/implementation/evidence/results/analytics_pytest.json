@@ -4,13 +4,13 @@
   "command": "<repo>\\.venv\\Scripts\\pytest.exe -c analytics/pyproject.toml analytics/tests -q",
   "exit_code": 0,
   "counts": {
-    "passed": 81,
+    "passed": 84,
     "failed": 0
   },
   "test_names": [],
-  "git_sha": "b0831ffbcf193853b47206c846b62e256ce4a414",
-  "utc_time": "2026-12-11T09:10:45.897883+00:00",
+  "git_sha": "295bb1c601bf155787e689ed5d9001e0f923a830",
+  "utc_time": "2026-12-13T20:19:43.495534+00:00",
   "environment": "Windows 11 / Python 3.14.4",
   "reason": null,
-  "excerpt": "........................................................................ [ 88%]\n.........                                                                [100%]\n81 passed in 17.37s"
+  "excerpt": "........................................................................ [ 85%]\n............                                                             [100%]\n84 passed in 15.27s"
 }

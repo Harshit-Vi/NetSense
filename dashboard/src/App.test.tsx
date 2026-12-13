@@ -6,7 +6,7 @@ import * as cellsApi from "./api/cells";
 import * as cellSummariesApi from "./api/cellSummaries";
 import * as copilotApi from "./api/copilot";
 import * as diagApi from "./api/diagnostics";
-import { loadPrefixSnapshot, savePrefixSnapshot } from "./api/snapshotCache";
+import { loadPrefixSnapshot, MAX_SNAPSHOT_AGE_MS, savePrefixSnapshot } from "./api/snapshotCache";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { EvidenceCopilot } from "./components/EvidenceCopilot";
 import {
@@ -201,6 +201,10 @@ describe("App dashboard states", () => {
       pipelineStatus: "healthy",
       isDemoMode: true,
     });
+    vi.spyOn(cellSummariesApi, "fetchConnectivityTrends").mockResolvedValue({
+      trends: [],
+      dataAsOf: null,
+    });
 
     render(<App />);
     await waitFor(() => {
@@ -247,16 +251,54 @@ describe("App dashboard states", () => {
     const cellA = cellSummariesApi.DEMO_CONNECTIVITY_LEVELS[0];
     const cellB = { ...cellA, cell_id: "tv2nz4x" };
 
+    const nowMs = Date.parse("2026-12-10T02:00:00Z");
     savePrefixSnapshot("tv2n", [cellA, cellB], "2026-12-10T00:00:00Z", fakeStorage);
-    expect(loadPrefixSnapshot("tv2n", fakeStorage)?.cells.map((c) => c.cell_id)).toEqual([
+    expect(loadPrefixSnapshot("tv2n", fakeStorage, nowMs)?.cells.map((c) => c.cell_id)).toEqual([
       cellA.cell_id,
       "tv2nz4x",
     ]);
 
     // Subsequent live fetch retracts cellB
     savePrefixSnapshot("tv2n", [cellA], "2026-12-10T01:00:00Z", fakeStorage);
-    const updated = loadPrefixSnapshot("tv2n", fakeStorage);
+    const updated = loadPrefixSnapshot("tv2n", fakeStorage, nowMs);
     expect(updated?.cells.map((c) => c.cell_id)).toEqual([cellA.cell_id]);
     expect(updated?.savedAt).toBe("2026-12-10T01:00:00Z");
+
+    // Snapshot older than 7 days (MAX_SNAPSHOT_AGE_MS) must be rejected (OD-1 / D5)
+    expect(loadPrefixSnapshot("tv2n", fakeStorage, nowMs + MAX_SNAPSHOT_AGE_MS + 1000)).toBeNull();
+  });
+
+  it("loads connectivity levels across multiple distinct prefixes without hardcoded fallback (D4)", async () => {
+    vi.spyOn(cellsApi, "fetchPublicCellStats").mockResolvedValue({
+      data: [],
+      isDemoMode: false,
+      fetchedAt: "2026-12-10T00:00:00Z",
+      dataFreshnessAt: "2026-12-10T00:00:00Z",
+    });
+    vi.spyOn(diagApi, "fetchDiagnostics").mockResolvedValue({
+      data: [
+        { ...diagApi.DEMO_DIAGNOSTICS[0], coarse_cell_id: "tu9k29q" },
+        { ...diagApi.DEMO_DIAGNOSTICS[0], diagnostic_id: "d2", coarse_cell_id: "tdr1y2z" },
+      ],
+      isDemoMode: false,
+      fetchedAt: "2026-12-10T00:00:00Z",
+      dataFreshnessAt: "2026-12-10T00:00:00Z",
+    });
+    const levelsSpy = vi.spyOn(cellSummariesApi, "fetchConnectivityCellSummaries").mockResolvedValue({
+      cells: [],
+      dataAsOf: "2026-12-10T00:00:00Z",
+      pipelineStatus: "healthy",
+      isDemoMode: false,
+    });
+    vi.spyOn(cellSummariesApi, "fetchConnectivityTrends").mockResolvedValue({
+      trends: [],
+      dataAsOf: null,
+    });
+
+    render(<App />);
+    await waitFor(() => {
+      expect(levelsSpy).toHaveBeenCalledWith("tu9k");
+      expect(levelsSpy).toHaveBeenCalledWith("tdr1");
+    });
   });
 });

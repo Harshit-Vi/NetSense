@@ -1,0 +1,20 @@
+version: 1
+alerts:
+  - id: analytics_staleness
+    metric: minutes_since_last_analytics_run
+    operator: gt
+    threshold: 180
+    severity: critical
+    description: "Alert when analytics publication is stale for > 3 hours."
+  - id: ingest_rejection_spike
+    metric: rejected_event_ratio
+    operator: gt
+    threshold: 0.25
+    severity: warning
+    description: "Alert when > 25% of ingested events fail validation."
+  - id: rate_limit_429_spike
+    metric: http_429_per_minute
+    operator: gt
+    threshold: 30
+    severity: warning
+    description: "Alert when edge function 429 responses exceed 30/min."

@@ -31,7 +31,7 @@ function makeCell(overrides: Partial<ConnectivityCellDto> = {}): ConnectivityCel
 Deno.test("generate-report returns deterministic report with caveats and no raw identifiers", async () => {
   const handler = createGenerateReportHandler({
     now: () => "2026-12-05T12:00:00Z",
-    fetchCells: async () => ({
+    fetchCells: () => Promise.resolve({
       snapshotGeneratedAt: "2026-12-05T10:00:00Z",
       cells: [
         makeCell({ cell_id: "tu9k29q", level: "strong", observation_count: 60, window_count: 4 }),
@@ -60,7 +60,7 @@ Deno.test("generate-report returns deterministic report with caveats and no raw 
 
 Deno.test("generate-report rejects invalid prefix and period_days with 400", async () => {
   const handler = createGenerateReportHandler({
-    fetchCells: async () => ({ snapshotGeneratedAt: null, cells: [] }),
+    fetchCells: () => Promise.resolve({ snapshotGeneratedAt: null, cells: [] }),
   });
 
   const badPrefix = await handler(new Request("https://example.com/functions/v1/generate-report?prefix=ab&period_days=30"));

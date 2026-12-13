@@ -16,6 +16,7 @@ import com.netsense.rci.settings.SettingsStore
 import com.netsense.rci.storage.AppOfflineDatabase
 import com.netsense.rci.storage.QueueManager
 import com.netsense.rci.telemetry.CollectionStateStore
+import com.netsense.rci.ui.insights.InsightsViewModel
 import com.netsense.rci.ui.inspector.InspectorViewModel
 import com.netsense.rci.ui.map.MapViewModel
 import com.netsense.rci.ui.monitor.MonitorViewModel
@@ -56,6 +57,8 @@ class AppContainer(context: Context) {
                     MonitorViewModel(consentStore, collectionStateStore, savedState) as T
                 modelClass.isAssignableFrom(MapViewModel::class.java) ->
                     MapViewModel(cellRepository, savedState) as T
+                modelClass.isAssignableFrom(InsightsViewModel::class.java) ->
+                    InsightsViewModel(cellRepository, savedState) as T
                 modelClass.isAssignableFrom(SettingsViewModel::class.java) ->
                     SettingsViewModel(settingsStore) as T
                 modelClass.isAssignableFrom(InspectorViewModel::class.java) ->

@@ -60,28 +60,58 @@ export function App() {
       setSelectedCellId((prev) => prev ?? diagRes.data[0]?.coarse_cell_id ?? null);
       setStatus("ready");
 
-      const prefix = diagRes.data[0]?.coarse_cell_id.slice(0, 4) ?? "tv2n";
-      const [levelsSettled, trendsSettled] = await Promise.allSettled([
-        fetchConnectivityCellSummaries(prefix),
-        fetchConnectivityTrends(prefix, periodDays),
-      ]);
-      if (levelsSettled.status === "fulfilled") {
-        setConnectivityLevels(levelsSettled.value.cells);
-        setLevelsDataAsOf(levelsSettled.value.dataAsOf);
-        setPipelineStatus(levelsSettled.value.pipelineStatus);
-        if (!levelsSettled.value.isDemoMode) {
-          savePrefixSnapshot(prefix, levelsSettled.value.cells, levelsSettled.value.dataAsOf ?? new Date().toISOString());
-        }
-      } else {
-        const cached = loadPrefixSnapshot(prefix);
-        setConnectivityLevels(cached?.cells ?? []);
-        setLevelsDataAsOf(cached?.savedAt ?? null);
-        setPipelineStatus(cached ? "stale" : "unknown");
-      }
-      if (trendsSettled.status === "fulfilled") {
-        setConnectivityTrends(trendsSettled.value.trends);
-      } else {
+      const distinctPrefixes = Array.from(
+        new Set(diagRes.data.map((d) => d.coarse_cell_id.slice(0, 4)).filter((p) => p.length === 4)),
+      ).slice(0, 6);
+
+      if (distinctPrefixes.length === 0) {
+        setConnectivityLevels([]);
         setConnectivityTrends([]);
+        setLevelsDataAsOf(null);
+        setPipelineStatus("unknown");
+      } else {
+        const levelResults = await Promise.allSettled(
+          distinctPrefixes.map((p) => fetchConnectivityCellSummaries(p)),
+        );
+        const trendResults = await Promise.allSettled(
+          distinctPrefixes.map((p) => fetchConnectivityTrends(p, periodDays)),
+        );
+
+        const mergedCells: ConnectivityCellSummary[] = [];
+        let latestAsOf: string | null = null;
+        let resolvedStatus: "healthy" | "stale" | "unknown" = "unknown";
+        let anyFulfilled = false;
+
+        levelResults.forEach((res, idx) => {
+          const p = distinctPrefixes[idx];
+          if (res.status === "fulfilled") {
+            anyFulfilled = true;
+            mergedCells.push(...res.value.cells);
+            if (!latestAsOf && res.value.dataAsOf) latestAsOf = res.value.dataAsOf;
+            if (res.value.pipelineStatus === "healthy") resolvedStatus = "healthy";
+            else if (resolvedStatus !== "healthy") resolvedStatus = res.value.pipelineStatus;
+            if (!res.value.isDemoMode) {
+              savePrefixSnapshot(p, res.value.cells, res.value.dataAsOf ?? new Date().toISOString());
+            }
+          } else {
+            const cached = loadPrefixSnapshot(p);
+            if (cached) {
+              mergedCells.push(...cached.cells);
+              if (!latestAsOf && cached.savedAt) latestAsOf = cached.savedAt;
+              if (resolvedStatus === "unknown") resolvedStatus = "stale";
+            }
+          }
+        });
+
+        const mergedTrends: ConnectivityTrendPoint[] = [];
+        trendResults.forEach((res) => {
+          if (res.status === "fulfilled") mergedTrends.push(...res.value.trends);
+        });
+
+        setConnectivityLevels(mergedCells);
+        setConnectivityTrends(mergedTrends);
+        setLevelsDataAsOf(anyFulfilled ? latestAsOf : latestAsOf);
+        setPipelineStatus(resolvedStatus);
       }
     } catch (err) {
       setStats([]);
@@ -229,7 +259,7 @@ export function App() {
       />
       <GlossaryAndReportBar
         locale={locale}
-        prefix={selectedDiag?.coarse_cell_id.slice(0, 4) ?? "tv2n"}
+        prefix={selectedDiag?.coarse_cell_id.slice(0, 4) ?? filteredDiagnostics[0]?.coarse_cell_id.slice(0, 4) ?? ""}
         stats={filteredStats}
         diagnostics={filteredDiagnostics}
         periodDays={periodDays}

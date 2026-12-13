@@ -31,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +56,7 @@ import com.netsense.rci.BuildConfig
 import com.netsense.rci.R
 import com.netsense.rci.privacy.Geohash
 import com.netsense.rci.privacy.GeohashBounds
+import com.netsense.rci.ui.map.MapViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -159,7 +161,8 @@ object MapProjection {
 @Composable
 fun ConnectivityMapScreen(
     repository: CellSummariesRepository,
-    initialPrefix: String = if (BuildConfig.IS_DEMO_FLAVOR) "tu9k2" else "tu9k2",
+    mapViewModel: MapViewModel? = null,
+    initialPrefix: String = mapViewModel?.uiState?.collectAsState()?.value?.prefix ?: "tu9k2",
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -192,6 +195,8 @@ fun ConnectivityMapScreen(
     }
 
     LaunchedEffect(activePrefix, networkFilter, reloadTick) {
+        mapViewModel?.setPrefix(activePrefix)
+        mapViewModel?.setNetworkFilter(networkFilter)
         loadState = MapLoadState.Loading
         val result = withContext(Dispatchers.IO) {
             val reg = repository.loadRegions()

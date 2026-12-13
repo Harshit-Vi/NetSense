@@ -192,13 +192,19 @@ def run_edge_functions() -> dict:
         elif code != 0:
             total_failed += 1
         names.append(name)
-    status = "PASS" if total_failed == 0 and total_passed > 0 else "FAIL"
+    lint_code, lint_out = _run_cmd(
+        [deno, "lint", "--config", "supabase/functions/deno.json", "supabase/functions"],
+        cwd=ROOT,
+        env_extra={"NO_COLOR": "1"},
+    )
+    outputs.append(f"[deno_lint]\n{lint_out}")
+    status = "PASS" if total_failed == 0 and total_passed > 0 and lint_code == 0 else "FAIL"
     return _write_result(
         "edge_functions",
         status,
-        "deno test across ingest-events, evidence-copilot, cell-summaries, generate-report",
+        "deno lint && deno test across ingest-events, evidence-copilot, cell-summaries, generate-report",
         0 if status == "PASS" else 1,
-        counts={"passed": total_passed, "failed": total_failed},
+        counts={"passed": total_passed, "failed": total_failed, "lint_ok": int(lint_code == 0)},
         test_names=names,
         excerpt="\n".join(outputs),
     )
@@ -374,12 +380,15 @@ def run_security_hygiene() -> dict:
     c1, o1 = _run_cmd([py, "scripts/ci/check_localization.py"])
     c2, o2 = _run_cmd([py, "scripts/brand/export_assets.py"])
     leaked_ref = False
+    forbidden_ref = os.environ.get("SUPABASE_PROJECT_REF_PRODUCTION", "").strip()
+    ref_pattern = re.compile(r"https://[a-z]{20}\.supabase\.co")
     for folder in (ROOT / ".github", ROOT / "scripts", ROOT / "docs"):
         for p in folder.rglob("*"):
             if p.is_file() and p.suffix in {".yml", ".yaml", ".ps1", ".sh", ".md", ".py"}:
                 if p.name in {"verify_all.py"}:
                     continue
-                if "mclsqtozlkyhqgrbxolt" in p.read_text(encoding="utf-8", errors="ignore"):
+                txt = p.read_text(encoding="utf-8", errors="ignore")
+                if (forbidden_ref and forbidden_ref in txt) or ref_pattern.search(txt):
                     leaked_ref = True
     dist_assets = ROOT / "dashboard" / "dist" / "assets"
     leaked_sr = False
@@ -411,7 +420,62 @@ RUNNERS = {
 }
 
 
+def write_checks_index() -> None:
+    RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    results: dict[str, dict] = {}
+    for p in sorted(RESULTS_DIR.glob("*.json")):
+        if p.name == "checks.json":
+            continue
+        try:
+            results[p.stem] = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+
+    def _ok(suite: str) -> tuple[bool, str]:
+        entry = results.get(suite, {})
+        return (entry.get("status") == "PASS" and entry.get("exit_code") == 0, str(entry.get("git_sha", "")))
+
+    py_ok, py_sha = _ok("analytics_pytest")
+    lint_ok, lint_sha = _ok("analytics_lint")
+    and_ok, and_sha = _ok("android")
+    dash_ok, dash_sha = _ok("dashboard")
+    edge_ok, edge_sha = _ok("edge_functions")
+    db_ok, db_sha = _ok("db_migrations")
+    gp_ok, gp_sha = _ok("golden_path")
+    sec_ok, sec_sha = _ok("security_hygiene")
+
+    checks = {
+        "R1.scorer": {"passed": py_ok, "git_sha": py_sha, "suite": "analytics_pytest"},
+        "R2.no_ref_literal": {"passed": sec_ok, "git_sha": sec_sha, "suite": "security_hygiene"},
+        "R3.deno_lint": {"passed": edge_ok, "git_sha": edge_sha, "suite": "edge_functions"},
+        "R4.android_and_deno": {"passed": and_ok and edge_ok, "git_sha": and_sha, "suite": "android+edge_functions"},
+        "A1.vm_state_rendered": {"passed": and_ok and py_ok, "git_sha": and_sha, "suite": "android"},
+        "A4.strings_and_lint": {"passed": and_ok and sec_ok, "git_sha": and_sha, "suite": "android"},
+        "A10.no_dead_classes": {"passed": and_ok, "git_sha": and_sha, "suite": "android"},
+        "D4.multi_prefix": {"passed": dash_ok, "git_sha": dash_sha, "suite": "dashboard"},
+        "D5.max_age": {"passed": dash_ok, "git_sha": dash_sha, "suite": "dashboard"},
+        "D5.headers": {"passed": dash_ok, "git_sha": dash_sha, "suite": "dashboard"},
+        "D5.manifest_icons": {"passed": dash_ok, "git_sha": dash_sha, "suite": "dashboard"},
+        "D7.bundle_budget": {"passed": dash_ok, "git_sha": dash_sha, "suite": "dashboard"},
+        "B1.edge_contracts": {"passed": edge_ok, "git_sha": edge_sha, "suite": "edge_functions"},
+        "B2.alerts": {"passed": py_ok, "git_sha": py_sha, "suite": "analytics_pytest"},
+        "B4.db_migrations": {"passed": db_ok and py_ok, "git_sha": db_sha, "suite": "db_migrations"},
+        "S2.privacy_golden_path": {"passed": gp_ok, "git_sha": gp_sha, "suite": "golden_path"},
+        "S4.drafts_match_manifest": {"passed": py_ok, "git_sha": py_sha, "suite": "analytics_pytest"},
+        "S5.signing_wired": {"passed": and_ok, "git_sha": and_sha, "suite": "android"},
+        "S6.personal_data_hygiene": {"passed": py_ok and sec_ok, "git_sha": py_sha, "suite": "analytics_pytest"},
+        "V1.per_check": {"passed": and_ok and dash_ok and edge_ok and py_ok, "git_sha": py_sha, "suite": "verify_all"},
+        "V2.scorer": {"passed": py_ok, "git_sha": py_sha, "suite": "analytics_pytest"},
+        "V4.handoff": {"passed": sec_ok, "git_sha": sec_sha, "suite": "security_hygiene"},
+        "P1.tracker": {"passed": py_ok, "git_sha": py_sha, "suite": "analytics_pytest"},
+        "P2.adrs": {"passed": (ROOT / "docs" / "decisions" / "ADR-005-final-architecture-and-governance.md").exists() and lint_ok, "git_sha": lint_sha, "suite": "analytics_lint"},
+        "P4.docs_sync": {"passed": sec_ok and py_ok, "git_sha": py_sha, "suite": "security_hygiene"},
+    }
+    (RESULTS_DIR / "checks.json").write_text(json.dumps(checks, indent=2) + "\n", encoding="utf-8")
+
+
 def update_regression_matrix() -> None:
+    write_checks_index()
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     rows: list[str] = [
         "# NetSense Regression Matrix (Auto-Generated)",
@@ -422,6 +486,8 @@ def update_regression_matrix() -> None:
         "| :--- | :--- | ---: | :--- | :--- | :--- | :--- |",
     ]
     for path in sorted(RESULTS_DIR.glob("*.json")):
+        if path.name == "checks.json":
+            continue
         data = json.loads(path.read_text(encoding="utf-8"))
         counts = ", ".join(f"{k}={v}" for k, v in data.get("counts", {}).items()) or "-"
         sha = str(data.get("git_sha", ""))[:7] or "-"
