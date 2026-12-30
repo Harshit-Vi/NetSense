@@ -10,6 +10,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -134,15 +136,29 @@ def run_analytics_pytest() -> dict:
 def run_golden_path() -> dict:
     py = _venv_tool("python")
     cmd = [py, "analytics/scripts/golden_path_gate.py"]
-    code, out = _run_cmd(cmd)
-    stages = re.findall(r'"stage":\s*"([^"]+)"', out)
+    passed = []
+    skipped = []
+    # The CLI also prints count metrics. Read its structured report separately.
+    with tempfile.TemporaryDirectory() as tmp:
+        report = Path(tmp) / "report.json"
+        code, out = _run_cmd([*cmd, "--report-out", str(report)])
+        if code == 0:
+            try:
+                stages = json.loads(report.read_text(encoding="utf-8"))["stages"]
+                passed = [s["stage"] for s in stages if s["status"] == "pass"]
+                skipped = [s["stage"] for s in stages if s["status"] == "not_run"]
+                if not passed or len(passed) + len(skipped) != len(stages):
+                    raise ValueError("Missing or failed golden-path stages")
+            except (OSError, KeyError, TypeError, ValueError) as exc:
+                code, out = 1, f"Invalid golden-path report: {exc}"
     return _write_result(
         "golden_path",
         "PASS" if code == 0 else "FAIL",
         " ".join(cmd),
         code,
-        counts={"stages_passed": len(stages) if code == 0 else 0},
-        test_names=stages,
+        counts={"stages_passed": len(passed), "stages_not_run": len(skipped)},
+        test_names=passed,
+        reason=f"Outside Python suite: {', '.join(skipped)}" if skipped else None,
         excerpt=out,
     )
 
@@ -272,11 +288,11 @@ def run_db_migrations() -> dict:
             excerpt=out,
         )
 
-    container = "netsense-pg-verify"
-    _run_cmd([docker, "rm", "-f", container])
+    # Only ever clean up the disposable container created by this invocation.
+    container = f"netsense-pg-verify-{uuid.uuid4().hex}"
     supa_mount = f"{ROOT / 'supabase'}:/supabase:ro"
     c_start, o_start = _run_cmd([
-        docker, "run", "-d", "--name", container,
+        docker, "run", "-d", "--rm", "--network", "none", "--name", container,
         "-e", "POSTGRES_USER=postgres",
         "-e", "POSTGRES_PASSWORD=postgres",
         "-e", "POSTGRES_DB=postgres",
@@ -295,7 +311,7 @@ def run_db_migrations() -> dict:
                 break
             time.sleep(1)
         if not ready:
-            return _write_result("db_migrations", "FAIL", "pg_isready timeout", 1, excerpt="PostGIS did not become ready in 30s")
+            return _write_result("db_migrations", "FAIL", "pg_isready timeout", 1, excerpt="PostGIS did not become ready in 45 attempts")
 
         migrations = sorted((ROOT / "supabase" / "migrations").glob("*.sql"))
         verify_scripts = [
@@ -378,7 +394,8 @@ def run_docker_analytics() -> dict:
 def run_security_hygiene() -> dict:
     py = _venv_tool("python")
     c1, o1 = _run_cmd([py, "scripts/ci/check_localization.py"])
-    c2, o2 = _run_cmd([py, "scripts/brand/export_assets.py"])
+    with tempfile.TemporaryDirectory() as tmp:
+        c2, o2 = _run_cmd([py, "scripts/brand/export_assets.py", "--output-root", tmp])
     leaked_ref = False
     forbidden_ref = os.environ.get("SUPABASE_PROJECT_REF_PRODUCTION", "").strip()
     ref_pattern = re.compile(r"https://[a-z]{20}\.supabase\.co")

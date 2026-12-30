@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import shutil
@@ -11,7 +12,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGN_DIR = ROOT / "design"
-EXPORT_DIR = DESIGN_DIR / "exported"
 
 
 def _write_png_rgba(path: Path, width: int, height: int, bg_rgba: tuple[int, int, int, int], accent_rgba: tuple[int, int, int, int]) -> None:
@@ -38,32 +38,34 @@ def _write_png_rgba(path: Path, width: int, height: int, bg_rgba: tuple[int, int
     path.write_bytes(png)
 
 
-def main() -> int:
-    EXPORT_DIR.mkdir(parents=True, exist_ok=True)
+def main(output_root: Path = ROOT) -> int:
+    export_dir = output_root / "design" / "exported"
+    public_dir = output_root / "dashboard" / "public"
+    export_dir.mkdir(parents=True, exist_ok=True)
+    public_dir.mkdir(parents=True, exist_ok=True)
     exported: list[str] = []
     for svg_name in ("logo.svg", "logo-wordmark.svg"):
         src = DESIGN_DIR / svg_name
         if not src.exists():
             raise FileNotFoundError(f"Missing brand source: {src}")
-        dst = EXPORT_DIR / svg_name
+        dst = export_dir / svg_name
         shutil.copyfile(src, dst)
         exported.append(dst.name)
 
-    icon_png = EXPORT_DIR / "icon-512.png"
-    icon_192 = EXPORT_DIR / "icon-192.png"
-    icon_maskable = EXPORT_DIR / "icon-512-maskable.png"
-    feature_png = EXPORT_DIR / "feature-1024x500.png"
+    icon_png = export_dir / "icon-512.png"
+    icon_192 = export_dir / "icon-192.png"
+    icon_maskable = export_dir / "icon-512-maskable.png"
+    feature_png = export_dir / "feature-1024x500.png"
     _write_png_rgba(icon_png, 512, 512, (7, 24, 39, 255), (22, 140, 137, 255))
     _write_png_rgba(icon_192, 192, 192, (7, 24, 39, 255), (22, 140, 137, 255))
     _write_png_rgba(icon_maskable, 512, 512, (22, 140, 137, 255), (232, 240, 242, 255))
     _write_png_rgba(feature_png, 1024, 500, (7, 24, 39, 255), (54, 183, 197, 255))
-    shutil.copyfile(icon_192, ROOT / "dashboard" / "public" / "icon-192.png")
-    shutil.copyfile(icon_png, ROOT / "dashboard" / "public" / "icon-512.png")
-    shutil.copyfile(icon_maskable, ROOT / "dashboard" / "public" / "icon-512-maskable.png")
+    for icon in (icon_192, icon_png, icon_maskable):
+        shutil.copyfile(icon, public_dir / icon.name)
 
     checksums = {
         p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-        for p in sorted(EXPORT_DIR.glob("*"))
+        for p in sorted(export_dir.glob("*"))
         if p.is_file() and p.name != "manifest.json"
     }
 
@@ -78,10 +80,12 @@ def main() -> int:
             "monochrome_adaptive_icon": "android/app/src/main/res/drawable/ic_launcher_monochrome.xml",
         },
     }
-    (EXPORT_DIR / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    (export_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(manifest))
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-root", type=Path, default=ROOT)
+    raise SystemExit(main(parser.parse_args().output_root))

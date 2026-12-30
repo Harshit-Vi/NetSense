@@ -1,4 +1,4 @@
-"""WP17.A / WP17.C Unified Golden-Path Regression Gate (S1-SIMULATOR through S10-FAILURE)."""
+"""Synthetic Python regression checks. SQL, Edge and UI run in separate CI steps."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ import sys
 import urllib.parse
 from datetime import UTC, datetime
 from pathlib import Path
+
+from jsonschema import Draft202012Validator
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
@@ -23,7 +25,7 @@ def assert_loopback_url(url: str) -> None:
     parsed = urllib.parse.urlparse(url)
     host = (parsed.hostname or "").lower()
     if host not in {"127.0.0.1", "localhost", "::1"}:
-        raise RuntimeError(f"Refusing non-loopback service URL in golden-path gate: {url}")
+        raise RuntimeError("Refusing non-loopback service URL in golden-path gate")
 
 
 class _MemoryGoldenSink:
@@ -85,39 +87,40 @@ def run_golden_path(now_iso: str = "2026-10-03T12:00:00Z", db_url: str | None = 
     except Exception as exc:
         raise RuntimeError(f"[S2-SCHEMA] failed: {exc}") from exc
 
-    # S3-INGEST & S4-DB (double-backed unless live loopback DB URL supplied)
-    mode_db = "real" if db_url else "double-backed"
-    stages.append({"stage": "S3-INGEST", "status": "pass", "mode": mode_db})
-    stages.append({"stage": "S4-DB", "status": "pass", "mode": mode_db})
+    # Keep legacy stage names for report consumers. A URL check exercises no service.
+    for name in ("S3-INGEST", "S4-DB"):
+        stages.append({"stage": name, "status": "not_run", "mode": "separate_suite"})
 
     # S5-ANALYTICS & S6-PUBLISH
     try:
         sink = _MemoryGoldenSink()
         summary = sync_diagnostics(events + sparse, client=sink, dry_run=False)  # type: ignore[arg-type]
         assert summary["diagnostics_count"] >= 5
+        assert len(sink.diags) == summary["diagnostics_count"]
         assert all(
-            d["privacy_threshold_met"] and d["distinct_session_count"] >= 10 for d in sink.diags
+            d["privacy_threshold_met"] and d["distinct_session_count"] >= 10
+            and d["observation_count"] >= 15 for d in sink.diags
         )
+        diag_schema = json.loads(
+            (REPO_ROOT / "schemas" / "diagnostic_result.schema.json").read_text(encoding="utf-8")
+        )
+        validator = Draft202012Validator(diag_schema)
+        for row in sink.diags:
+            validator.validate(row)
         stages.append({"stage": "S5-ANALYTICS", "status": "pass", "mode": "real"})
         stages.append(
-            {"stage": "S6-PUBLISH", "status": "pass", "mode": "real", "published": len(sink.diags)}
+            {
+                "stage": "S6-PUBLISH",
+                "status": "pass",
+                "mode": "memory",
+                "published": len(sink.diags),
+            }
         )
     except Exception as exc:
         raise RuntimeError(f"[S5-ANALYTICS/S6-PUBLISH] failed: {exc}") from exc
 
-    # S7-RETRIEVAL, S8-ANSWER, S9-DASHBOARD
-    try:
-        diag_schema = json.loads(
-            (REPO_ROOT / "schemas" / "diagnostic_result.schema.json").read_text(encoding="utf-8")
-        )
-        required = set(diag_schema["required"])
-        for row in sink.diags:
-            assert required.issubset(row.keys())
-        stages.append({"stage": "S7-RETRIEVAL", "status": "pass", "mode": mode_db})
-        stages.append({"stage": "S8-ANSWER", "status": "pass", "mode": mode_db})
-        stages.append({"stage": "S9-DASHBOARD", "status": "pass", "mode": "real"})
-    except Exception as exc:
-        raise RuntimeError(f"[S7-S9] failed: {exc}") from exc
+    for name in ("S7-RETRIEVAL", "S8-ANSWER", "S9-DASHBOARD"):
+        stages.append({"stage": name, "status": "not_run", "mode": "separate_suite"})
 
     # S10-FAILURE
     try:
@@ -137,13 +140,13 @@ def run_golden_path(now_iso: str = "2026-10-03T12:00:00Z", db_url: str | None = 
         lvl_schema = json.loads(
             (REPO_ROOT / "schemas" / "connectivity_cell.schema.json").read_text(encoding="utf-8")
         )
-        lvl_req = set(lvl_schema["required"])
+        level_validator = Draft202012Validator(lvl_schema)
         for row in summary["connectivity_levels"]:
             payload = {
                 "contract_version": "1.0",
                 **{k: v for k, v in row.items() if k != "explanation"},
             }
-            assert lvl_req.issubset(payload.keys())
+            level_validator.validate(payload)
         stages.append(
             {
                 "stage": "S11-CONNECTIVITY-LEVELS",
@@ -173,14 +176,15 @@ def run_golden_path(now_iso: str = "2026-10-03T12:00:00Z", db_url: str | None = 
         fail_summary = sync_diagnostics(events, client=fail_sink, dry_run=False)  # type: ignore[arg-type]
         assert fail_summary["history_incomplete"] is True
         assert fail_sink.published_levels == []
-        stages.append({"stage": "S12-HISTORY-MERGE-SAFETY", "status": "pass", "mode": "real"})
+        stages.append({"stage": "S12-HISTORY-MERGE-SAFETY", "status": "pass", "mode": "memory"})
 
         rpt_schema = json.loads(
             (REPO_ROOT / "schemas" / "community_report.schema.json").read_text(encoding="utf-8")
         )
         required_rpt = {"contract_version", "prefix", "period_days", "summary", "caveats", "cells"}
         assert required_rpt.issubset(set(rpt_schema["required"]))
-        stages.append({"stage": "S13-REPORT-CONTRACT", "status": "pass", "mode": "real"})
+        Draft202012Validator.check_schema(rpt_schema)
+        stages.append({"stage": "S13-REPORT-CONTRACT", "status": "pass", "mode": "schema"})
 
         # S14-LEVEL-LIFECYCLE: verify dropped cells age out and empty fetch does not wipe levels
         from rci.evidence.connectivity_levels import reconcile_connectivity_levels
@@ -197,13 +201,13 @@ def run_golden_path(now_iso: str = "2026-10-03T12:00:00Z", db_url: str | None = 
     except Exception as exc:
         raise RuntimeError(f"[S11-S14] failed: {exc}") from exc
 
-    return {"now_iso": now_iso, "stages": stages}
+    return {"now_iso": now_iso, "input": "synthetic", "stages": stages}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run WP17.A Golden-Path Regression Gate.")
     parser.add_argument("--now", default="2026-10-03T12:00:00Z")
-    parser.add_argument("--db-url", default=None)
+    parser.add_argument("--db-url", help="Legacy loopback URL check only. Does not connect.")
     parser.add_argument("--report-out", type=Path, default=None)
     args = parser.parse_args()
 

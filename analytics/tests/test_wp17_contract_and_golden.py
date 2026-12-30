@@ -85,7 +85,7 @@ def test_sql_migration_enums_match_telemetry_schema() -> None:
         assert f"'{net_type}'" in sql
 
 
-def test_golden_path_gate_s1_to_s10() -> None:
+def test_golden_path_reports_only_exercised_stages() -> None:
     import sys
 
     scripts_dir = REPO_ROOT / "analytics" / "scripts"
@@ -93,7 +93,7 @@ def test_golden_path_gate_s1_to_s10() -> None:
         sys.path.insert(0, str(scripts_dir))
     from golden_path_gate import run_golden_path
 
-    report = run_golden_path()
+    report = run_golden_path(db_url="postgresql://127.0.0.1:5432/postgres")
     stage_names = [s["stage"] for s in report["stages"]]
     assert stage_names == [
         "S1-SIMULATOR",
@@ -111,4 +111,8 @@ def test_golden_path_gate_s1_to_s10() -> None:
         "S13-REPORT-CONTRACT",
         "S14-LEVEL-LIFECYCLE",
     ]
-    assert all(s["status"] == "pass" for s in report["stages"])
+    assert report["input"] == "synthetic"
+    separate = {"S3-INGEST", "S4-DB", "S7-RETRIEVAL", "S8-ANSWER", "S9-DASHBOARD"}
+    for stage in report["stages"]:
+        assert stage["status"] == ("not_run" if stage["stage"] in separate else "pass")
+    assert report["stages"][5]["mode"] == "memory"

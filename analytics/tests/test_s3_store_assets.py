@@ -20,8 +20,12 @@ def _png_dimensions(path: Path) -> tuple[int, int]:
     return w, h
 
 
-def test_export_assets_creates_512_icon_and_1024x500_feature_png() -> None:
-    assert export_assets.main() == 0
-    assert _png_dimensions(ROOT / "design" / "exported" / "icon-512.png") == (512, 512)
-    assert _png_dimensions(ROOT / "design" / "exported" / "feature-1024x500.png") == (1024, 500)
-    assert (ROOT / "design" / "exported" / "manifest.json").exists()
+def test_export_assets_creates_512_icon_and_1024x500_feature_png(tmp_path: Path) -> None:
+    assert export_assets.main(tmp_path) == 0
+    exported = tmp_path / "design" / "exported"
+    assert _png_dimensions(exported / "icon-512.png") == (512, 512)
+    assert _png_dimensions(exported / "feature-1024x500.png") == (1024, 500)
+    assert (exported / "manifest.json").exists()
+    for icon in ("icon-192.png", "icon-512.png", "icon-512-maskable.png"):
+        public_copy = tmp_path / "dashboard" / "public" / icon
+        assert public_copy.read_bytes() == (exported / icon).read_bytes()

@@ -3,6 +3,9 @@ package com.netsense.rci.ui
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.platform.app.InstrumentationRegistry
+import com.netsense.rci.R
 import com.netsense.rci.telemetry.CollectionState
 import com.netsense.rci.telemetry.StopReason
 import com.netsense.rci.telemetry.UploadState
@@ -38,7 +41,14 @@ class ScreenStatesComposeTest {
                 onCreateDebugTestEvent = null,
             )
         }
-        composeRule.onNodeWithText("NetSense").assertIsDisplayed()
-        composeRule.onNodeWithText("Start Collection").assertIsDisplayed()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        for (label in listOf(
+            R.string.app_name,
+            R.string.status_collection_stopped_user,
+            R.string.status_upload_waiting_network,
+            R.string.action_start_collection,
+        )) {
+            composeRule.onNodeWithText(context.getString(label)).performScrollTo().assertIsDisplayed()
+        }
     }
 }

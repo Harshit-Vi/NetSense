@@ -1,0 +1,14 @@
+# Build from the repository root with -f analytics/Dockerfile.
+**
+!analytics/
+!analytics/pyproject.toml
+!analytics/constraints.txt
+!analytics/src/
+!analytics/src/**
+**/__pycache__/
+**/*.pyc
+**/.env*
+**/*.key
+**/*.pem
+**/*.joblib
+**/*.pkl

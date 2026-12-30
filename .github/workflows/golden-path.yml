@@ -55,10 +55,10 @@ jobs:
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/scripts/verify_deployment_privacy.sql
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/scripts/verify_privacy_behavior.sql
           psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/scripts/verify_contract_fixtures.sql
-      - name: Run Python Golden-Path Gate (S1-S10)
+      - name: Run synthetic Python pipeline and contract checks
         run: |
           pip install -e "./analytics[dev,ml]"
-          python analytics/scripts/golden_path_gate.py --db-url postgresql://postgres:postgres@127.0.0.1:5432/postgres --report-out /tmp/golden-path-report.json
+          python analytics/scripts/golden_path_gate.py --report-out /tmp/golden-path-report.json
       - name: Run Edge Function Retrieval & RAG Eval Gates (WP14.A / WP16.A)
         run: |
           (cd supabase/functions/ingest-events && deno test --allow-env --allow-read --allow-net=127.0.0.1)
